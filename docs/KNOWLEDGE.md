@@ -24,6 +24,7 @@
 - **低頻心跳緊張區**：1 雷剩 `≤ 3` 格、2 雷剩 `≤ 4` 格自動啟動雙拍低頻心跳（1050ms 週期），切背景或靜音立即清除 `setInterval`，不造成計時器洩漏。
 - **連點防護**：翻磚與策略卡切換期間設短暫 `inputLocked` 並停用已翻開磚塊，防桌遊雙手連拍誤觸。
 - **震動 API 需確認使用者互動狀態** `[promote:global]`：在 `navigator.vibrate()` 前檢查 `!navigator.userActivation || navigator.userActivation.hasBeenActive`，避免尚未有原生點擊手勢時被 Chromium 記錄 `log.error`。
+- **首版發布紀錄（2026-12-25）**：`v001 · Beta`（commit `5d5aa2d7060325e8ae663117b91097facfcf8212`）已發布至 `https://github.com/peterkuo/table-mines`，GitHub Pages `https://peterkuo.github.io/table-mines/` 回報 `status: built`（30.3s），公開目錄已 enqueue（id `18`），Local 清單已刷新。因本機 OAuth Token 無 `workflow` scope，首版未推送 `.github/workflows/verify.yml`；且本機環境直連 `peterkuo.github.io:443` 逾時，HTTP GET 實測留待外網／手機補驗。
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 
