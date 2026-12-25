@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#121316">
+  <meta name="apple-mobile-web-app-title" content="Table Mines">
+  <meta name="application-name" content="Table Mines">
+  <meta name="description" content="Minimal tabletop flip-tile mine game for one phone laid flat. 3-second setup, blame cards, shield saves, radar scan, tension heartbeat, offline-ready.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Table Mines">
+  <meta property="og:description" content="Minimal tabletop flip-tile mine game for one phone laid flat. 3-second setup, blame cards, shield saves, radar scan, tension heartbeat, offline-ready.">
+  <meta property="og:url" content="https://peterkuo.github.io/table-mines/">
+  <meta property="og:image" content="https://peterkuo.github.io/table-mines/icons/app-512.png">
+  <title>Table Mines</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./game-i18n.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong class="brand-name" id="brandName">Table Mines</strong>
+        <span class="version-line" dir="ltr"><small id="version">v001</small><span class="beta-tag"> · Beta</span><span class="author-by"> by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btnRestartTop" type="button" aria-label="Restart" title="Restart" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSound" type="button" aria-label="Sound on" aria-pressed="true" title="Sound">
+          <svg id="iconSoundOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="iconSoundOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button class="icon-btn help-btn" id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main id="mainStage">
+      <!-- ==================== SCREEN 1: SETUP ==================== -->
+      <section id="screen-setup" class="screen active" aria-labelledby="setupHeading">
+        <div class="hero">
+          <div class="hero-kicker">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="5" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="19"/><line x1="5" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="19" y2="12"/></svg>
+            <span id="setupBadge">Tabletop Party Game</span>
+          </div>
+          <h1 class="hero-title" id="setupHeading">Tabletop flip-tile bluff · One hand, zero talking</h1>
+        </div>
+
+        <div class="panel">
+          <div class="cfg-row">
+            <span class="cfg-label" id="lblBoard">Board Size</span>
+            <div class="segmented" role="group" aria-labelledby="lblBoard">
+              <button class="seg-btn active" id="btnBoard16" type="button" aria-pressed="true" data-board="16">
+                <span class="seg-main" dir="ltr">4 × 4</span>
+                <span class="seg-sub" id="subBoard16">16 tiles · Quick</span>
+              </button>
+              <button class="seg-btn" id="btnBoard20" type="button" aria-pressed="false" data-board="20">
+                <span class="seg-main" dir="ltr">4 × 5</span>
+                <span class="seg-sub" id="subBoard20">20 tiles · Tense</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cfg-divider"></div>
+
+          <div class="cfg-row">
+            <span class="cfg-label" id="lblMines">Mine Count</span>
+            <div class="segmented" role="group" aria-labelledby="lblMines">
+              <button class="seg-btn active" id="btnMine1" type="button" aria-pressed="true" data-mines="1">
+                <span class="seg-main" id="mainMine1">1 Mine</span>
+                <span class="seg-sub" id="subMine1">Classic</span>
+              </button>
+              <button class="seg-btn" id="btnMine2" type="button" aria-pressed="false" data-mines="2">
+                <span class="seg-main" id="mainMine2">2 Mines</span>
+                <span class="seg-sub" id="subMine2">High Pressure</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cfg-divider"></div>
+
+          <div class="cfg-row cfg-row-inline">
+            <div>
+              <span class="cfg-label" id="lblPlayers">Players</span>
+              <span class="cfg-note" id="notePlayers">For blame targeting &amp; survival log</span>
+            </div>
+            <div class="stepper" dir="ltr">
+              <button class="step-btn" id="btnPMinus" type="button" aria-label="Decrease players">−</button>
+              <span class="step-val" id="valPlayers">4</span>
+              <button class="step-btn" id="btnPPlus" type="button" aria-label="Increase players">+</button>
+            </div>
+          </div>
+
+          <div class="cfg-divider"></div>
+
+          <div class="cfg-row cfg-row-inline">
+            <div>
+              <span class="cfg-label" id="lblCards">Strategy Cards</span>
+              <span class="cfg-note" id="noteCards">Blame · Shield · Scanner</span>
+            </div>
+            <button class="switch" id="btnToggleCards" type="button" role="switch" aria-checked="true" aria-labelledby="lblCards">
+              <span class="switch-thumb" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setup-roster-preview">
+          <div class="roster-hint" id="lblRenameHint">Tap a player pill to rename</div>
+          <div class="player-chips" id="setupPlayerChips"></div>
+        </div>
+
+        <div class="setup-actions">
+          <button class="btn btn-brass" id="btnStartGame" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="txtStartBtn">Start Round</span>
+          </button>
+          <button class="btn btn-outline" id="btnShareApp" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span id="txtShareApp">Share Game</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 2: PLAY ==================== -->
+      <section id="screen-play" class="screen" hidden aria-label="Game board">
+        <div class="hud-bar" id="hudBar">
+          <div class="turn-cell">
+            <span class="turn-kicker" id="txtTurnLabel">Turn</span>
+            <div class="turn-player-row">
+              <strong class="turn-player" id="hudPlayer">P1</strong>
+              <span class="turn-tag" id="hudTurnTag" hidden>Forced ×2</span>
+            </div>
+          </div>
+          <div class="hud-metrics" dir="ltr">
+            <div class="metric">
+              <span class="metric-lbl" id="lblStatSafe">Safe</span>
+              <span class="metric-val" id="valSafe">0/15</span>
+            </div>
+            <div class="metric">
+              <span class="metric-lbl" id="lblStatMines">Mines</span>
+              <span class="metric-val metric-danger" id="valMines">1</span>
+            </div>
+            <div class="metric">
+              <span class="metric-lbl" id="lblStatLeft">Left</span>
+              <span class="metric-val metric-brass" id="valLeft">16</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-strip" id="statusStrip" role="status" aria-live="polite">
+          <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+          <span id="statusText"></span>
+        </div>
+
+        <div class="board-frame" id="boardFrame">
+          <div class="board-grid" id="boardGrid" role="group" aria-label="Tiles"></div>
+        </div>
+
+        <div class="play-players" id="playPlayers" aria-label="Players"></div>
+      </section>
+
+      <!-- ==================== SCREEN 3: RESULT ==================== -->
+      <section id="screen-result" class="screen" hidden aria-labelledby="resultTitle">
+        <div class="result-banner" id="resultBanner">
+          <div class="result-icon" id="resultIcon" aria-hidden="true"></div>
+          <h2 class="result-title" id="resultTitle">Game Over</h2>
+          <p class="result-sub" id="resultSub"></p>
+        </div>
+
+        <div class="result-metrics">
+          <div class="rm-box">
+            <span class="rm-lbl" id="lblResSurvived">Tiles Cleared</span>
+            <strong class="rm-val" id="valResSurvived" dir="ltr">0/15</strong>
+          </div>
+          <div class="rm-box">
+            <span class="rm-lbl" id="lblResShields">Shield Saves</span>
+            <strong class="rm-val" id="valResShields" dir="ltr">0</strong>
+          </div>
+          <div class="rm-box">
+            <span class="rm-lbl" id="lblResScans">Scans Used</span>
+            <strong class="rm-val" id="valResScans" dir="ltr">0</strong>
+          </div>
+          <div class="rm-box rm-box-wide">
+            <span class="rm-lbl" id="lblResBlame">Most Lethal Blame</span>
+            <strong class="rm-val rm-val-text" id="valResBlame">—</strong>
+          </div>
+        </div>
+
+        <div class="panel reveal-board-panel">
+          <div class="board-grid board-grid-mini" id="resultBoardGrid" aria-label="Final revealed board"></div>
+          <div class="board-legend" id="boardLegend"></div>
+        </div>
+
+        <div class="panel ledger-panel">
+          <div class="panel-heading" id="lblRosterTitle">Player Ledger</div>
+          <ul class="ledger-list" id="resultLedger"></ul>
+        </div>
+
+        <div class="result-actions">
+          <button class="btn btn-brass" id="btnPlayAgain" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            <span id="txtPlayAgain">Play Again</span>
+          </button>
+          <button class="btn btn-outline" id="btnShareResult" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span id="txtShareResult">Share Result</span>
+          </button>
+          <button class="btn btn-ghost" id="btnBackSetup" type="button">
+            <span id="txtBackSetup">Change Setup</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Blame Target Modal -->
+  <div class="modal-backdrop" id="blameModal" hidden role="dialog" aria-modal="true" aria-labelledby="blameHeading">
+    <div class="modal-card">
+      <div class="modal-svg" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+      </div>
+      <h3 class="modal-title" id="blameHeading">Blame Card Drawn</h3>
+      <p class="modal-sub" id="blameSub"></p>
+      <div class="target-grid" id="blameTargets"></div>
+    </div>
+  </div>
+
+  <!-- Shield Acquired Modal -->
+  <div class="modal-backdrop" id="shieldGotModal" hidden role="dialog" aria-modal="true" aria-labelledby="shieldGotHeading">
+    <div class="modal-card">
+      <div class="modal-svg modal-svg-brass" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <h3 class="modal-title" id="shieldGotHeading">Immunity Shield Secured</h3>
+      <p class="modal-sub" id="shieldGotSub"></p>
+      <button class="btn btn-brass" id="btnShieldGotOk" type="button">Keep &amp; Continue</button>
+    </div>
+  </div>
+
+  <!-- Scanner Peek Reveal Modal -->
+  <div class="modal-backdrop" id="scanModal" hidden role="dialog" aria-modal="true" aria-labelledby="scanHeading">
+    <div class="modal-card" id="scanModalCard">
+      <div class="modal-svg" id="scanResultIcon" aria-hidden="true"></div>
+      <h3 class="modal-title scan-verdict" id="scanHeading">SAFE</h3>
+      <p class="modal-sub" id="scanSub"></p>
+      <button class="btn btn-brass" id="btnScanClose" type="button">Got it, Hide</button>
+    </div>
+  </div>
+
+  <!-- Shield Decision Modal (when stepping on mine with shield) -->
+  <div class="modal-backdrop" id="mineShieldModal" hidden role="dialog" aria-modal="true" aria-labelledby="mineShieldHeading">
+    <div class="modal-card modal-card-danger">
+      <div class="modal-svg modal-svg-danger" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.9" y2="19.1"/></svg>
+      </div>
+      <h3 class="modal-title" id="mineShieldHeading">Mine Triggered!</h3>
+      <p class="modal-sub" id="mineShieldSub"></p>
+      <div class="modal-stack">
+        <button class="btn btn-brass" id="btnUseShield" type="button">Use Shield · Pass Crisis</button>
+        <button class="btn btn-danger-outline" id="btnAcceptBoom" type="button">Accept Defeat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Player Modal -->
+  <div class="modal-backdrop" id="renameModal" hidden role="dialog" aria-modal="true" aria-labelledby="renameHeading">
+    <div class="modal-card">
+      <h3 class="modal-title" id="renameHeading">Rename Player</h3>
+      <input type="text" class="text-input" id="renameInput" maxlength="10" autocomplete="off">
+      <div class="modal-row">
+        <button class="btn btn-ghost" id="btnRenameCancel" type="button">Cancel</button>
+        <button class="btn btn-brass" id="btnRenameSave" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restart Confirm Modal -->
+  <div class="modal-backdrop" id="restartModal" hidden role="dialog" aria-modal="true" aria-labelledby="restartHeading">
+    <div class="modal-card">
+      <h3 class="modal-title" id="restartHeading">End current round?</h3>
+      <p class="modal-sub" id="restartSub"></p>
+      <div class="modal-row">
+        <button class="btn btn-ghost" id="btnRestartCancel" type="button">Cancel</button>
+        <button class="btn btn-danger-outline" id="btnRestartConfirm" type="button">Back to Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help & Info Dialog -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-header">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="guide-sections" id="guideContent"></div>
+    <p class="guide-meta" id="shortcutsHint"></p>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates">Your browser checks for updates when you open this page.</p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="table-mines.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp">Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.</p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint">Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.</p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple">In Safari, tap Share → Add to Home Screen → Add.</p>
+    <h3>Android</h3>
+    <p data-text="installAndroid">In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.</p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author">TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.</p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=table-mines&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback" aria-label="Report issue, suggestion, or wish (opens in a new tab)">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps" aria-label="More apps by TaiOne (opens in a new tab)">More apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="error-boundary" id="errorBoundary" role="alert" aria-live="assertive" hidden>
+    <p class="error-boundary-msg" id="errorBoundaryMsg">Something unexpected happened. Reload or reset saved preferences.</p>
+    <div class="error-boundary-actions">
+      <button class="error-btn error-btn-primary" id="btnErrorReload" type="button">Reload</button>
+      <button class="error-btn" id="btnErrorReset" type="button">Reset Settings</button>
+      <button class="error-btn error-btn-close" id="btnErrorClose" type="button" aria-label="Close">×</button>
+    </div>
+  </div>
+</body>
+</html>

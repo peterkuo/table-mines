@@ -1,0 +1,4013 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#121316">
+  <meta name="apple-mobile-web-app-title" content="Table Mines">
+  <meta name="application-name" content="Table Mines">
+  <meta name="description" content="Minimal tabletop flip-tile mine game for one phone laid flat. 3-second setup, blame cards, shield saves, radar scan, tension heartbeat, offline-ready.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Table Mines">
+  <meta property="og:description" content="Minimal tabletop flip-tile mine game for one phone laid flat. 3-second setup, blame cards, shield saves, radar scan, tension heartbeat, offline-ready.">
+  <meta property="og:url" content="https://peterkuo.github.io/table-mines/">
+  <meta property="og:image" content="https://peterkuo.github.io/table-mines/icons/app-512.png">
+  <title>Table Mines</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #121316;
+  --surface: #1b1d22;
+  --surface-2: #24272f;
+  --surface-inset: #16181c;
+  --ink: #f2ede4;
+  --ink-muted: #a4a198;
+  --accent: #c8a15a;
+  --accent-hi: #ddba77;
+  --accent-soft: rgba(200, 161, 90, 0.14);
+  --danger: #d94a38;
+  --danger-soft: rgba(217, 74, 56, 0.16);
+  --safe: #5e9e82;
+  --safe-soft: rgba(94, 158, 130, 0.14);
+  --line: #30343e;
+  --line-strong: #434957;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 10px;
+  --font-ui: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(200, 161, 90, 0.08), transparent 65%),
+    radial-gradient(circle at 85% 95%, rgba(217, 74, 56, 0.04), transparent 50%);
+  background-attachment: fixed;
+}
+
+body {
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  padding-left: calc(env(safe-area-inset-left, 0px) + 14px);
+  padding-right: calc(env(safe-area-inset-right, 0px) + 14px);
+}
+
+button, select, input {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 2px;
+}
+
+/* ==================== BLAST FLASH ==================== */
+.flash-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 200;
+  opacity: 0;
+  background: transparent;
+}
+
+.flash-overlay.is-flashing {
+  animation: blastFlash 680ms ease-out forwards;
+}
+
+@keyframes blastFlash {
+  0% { opacity: 0.96; background: #f2ede4; }
+  14% { opacity: 0.9; background: #d94a38; }
+  38% { opacity: 0.45; background: #d94a38; }
+  58% { opacity: 0.65; background: #f2ede4; }
+  100% { opacity: 0; background: transparent; }
+}
+
+/* ==================== APP SHELL ==================== */
+.app-shell {
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--top-gap) - 18px);
+}
+
+/* ==================== TOPBAR ==================== */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brand-name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.version-line {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.version-line small {
+  font-size: inherit;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.beta-tag {
+  color: var(--accent);
+}
+
+.author-by {
+  color: var(--ink-muted);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, transform 90ms ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.icon-btn:active {
+  transform: translateY(1px);
+}
+
+.icon-btn[aria-pressed="false"] {
+  color: var(--ink-muted);
+}
+
+.help-btn {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 140px;
+  min-height: var(--tap-min);
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* ==================== SCREENS ==================== */
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+/* ==================== SETUP SCREEN ==================== */
+.hero {
+  text-align: center;
+  padding: 8px 4px 4px;
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid rgba(200, 161, 90, 0.35);
+  background: var(--accent-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.cfg-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cfg-row-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cfg-label {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.cfg-note {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.cfg-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 12px 0;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.seg-btn {
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-inset);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: border-color 120ms ease, background 120ms ease, transform 90ms ease;
+}
+
+.seg-btn:hover {
+  border-color: var(--line-strong);
+}
+
+.seg-btn:active {
+  transform: translateY(1px);
+}
+
+.seg-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 1px 0 rgba(221, 186, 119, 0.22);
+}
+
+.seg-main {
+  font-size: 0.96rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-sub {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.seg-btn.active .seg-sub {
+  color: var(--accent-hi);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-inset);
+  overflow: hidden;
+}
+
+.step-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: none;
+  background: transparent;
+  font-size: 1.25rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 100ms ease;
+}
+
+.step-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.step-val {
+  min-width: 2.3rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Switch */
+.switch {
+  position: relative;
+  width: 56px;
+  height: 32px;
+  min-width: 56px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-inset);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.switch[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent-hi);
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 150ms ease;
+}
+
+.switch[aria-checked="true"] .switch-thumb {
+  background: #121316;
+  transform: translateX(24px);
+}
+
+[dir="rtl"] .switch[aria-checked="true"] .switch-thumb {
+  transform: translateX(-24px);
+}
+
+/* Setup player chips */
+.setup-roster-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.roster-hint {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  padding-inline-start: 2px;
+}
+
+.player-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.player-chip {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.player-chip:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+/* Buttons */
+.setup-actions, .result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.btn {
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, transform 90ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-brass {
+  background: var(--accent);
+  color: #14120e;
+  border-color: var(--accent-hi);
+  box-shadow: 0 3px 0 #7b602f, 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.btn-brass:hover:not(:disabled) {
+  background: var(--accent-hi);
+}
+
+.btn-brass:active:not(:disabled) {
+  box-shadow: 0 1px 0 #7b602f;
+}
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.btn-outline:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-muted);
+  border-color: var(--line);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.btn-danger-outline {
+  background: var(--danger-soft);
+  color: #f6b3a9;
+  border-color: var(--danger);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: rgba(217, 74, 56, 0.28);
+}
+
+/* ==================== PLAY SCREEN ==================== */
+.hud-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-height: 64px;
+}
+
+.hud-bar.is-tension {
+  border-color: rgba(217, 74, 56, 0.65);
+  box-shadow: 0 0 0 1px rgba(217, 74, 56, 0.22);
+}
+
+.turn-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.turn-kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.turn-player-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.turn-player {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--accent-hi);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 112px;
+}
+
+.turn-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: #f6b3a9;
+  white-space: nowrap;
+}
+
+.hud-metrics {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 44px;
+}
+
+.metric-lbl {
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.metric-val {
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-brass {
+  color: var(--accent-hi);
+}
+
+.metric-danger {
+  color: #eb7e70;
+}
+
+.status-strip {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.status-strip.is-tension {
+  color: #f2a296;
+  font-weight: 600;
+}
+
+.status-strip.is-scan {
+  color: var(--accent-hi);
+  font-weight: 600;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  flex-shrink: 0;
+}
+
+.status-strip.is-tension .status-dot {
+  background: var(--danger);
+  animation: pulseDot 920ms ease-in-out infinite;
+}
+
+.status-strip.is-scan .status-dot {
+  background: var(--accent);
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+/* ==================== BOARD & SLATE TILES ==================== */
+.board-frame {
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface-inset);
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.55), 0 12px 28px rgba(0, 0, 0, 0.35);
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.board-frame.is-tension {
+  border-color: rgba(217, 74, 56, 0.58);
+  animation: boardPulse 1.84s ease-in-out infinite;
+}
+
+@keyframes boardPulse {
+  0%, 100% { box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(217, 74, 56, 0.16); }
+  50% { box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.55), 0 0 18px rgba(217, 74, 56, 0.25); }
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  min-height: 62px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1px solid #3a3f4b;
+  background: linear-gradient(165deg, #2a2e37 0%, #1f2229 100%);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(242, 237, 228, 0.08), 0 4px 0 #0d0e11, 0 6px 12px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, box-shadow 90ms ease, border-color 140ms ease, background 160ms ease;
+}
+
+.tile:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.tile:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgba(242, 237, 228, 0.06), 0 1px 0 #0d0e11;
+}
+
+.tile-num {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.tile::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(200, 161, 90, 0.35);
+}
+
+.tile.is-revealed::after {
+  display: none;
+}
+
+/* Scan targetable tiles */
+.tile.is-scan-target {
+  border: 1.5px dashed var(--accent-hi);
+  background: linear-gradient(165deg, #2d2c28 0%, #21201c 100%);
+  box-shadow: inset 0 0 0 1px rgba(200, 161, 90, 0.2), 0 4px 0 #0d0e11;
+}
+
+.tile.is-scan-target .tile-num {
+  color: var(--accent-hi);
+}
+
+.tile.is-scan-dim:not(.is-revealed) {
+  opacity: 0.42;
+}
+
+/* Revealed states */
+.tile.is-revealed {
+  cursor: default;
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  animation: tileFlip 220ms ease-out;
+}
+
+@keyframes tileFlip {
+  0% { transform: scaleY(0.2) translateY(2px); opacity: 0.5; }
+  100% { transform: scaleY(1) translateY(2px); opacity: 1; }
+}
+
+.tile.state-safe {
+  background: linear-gradient(165deg, #1b2520 0%, #151c19 100%);
+  border-color: rgba(94, 158, 130, 0.48);
+  color: #79bc9f;
+}
+
+.tile.state-trap {
+  background: linear-gradient(165deg, #2a241b 0%, #1f1a13 100%);
+  border-color: rgba(200, 161, 90, 0.68);
+  color: var(--accent-hi);
+}
+
+.tile.state-shield {
+  background: linear-gradient(165deg, #26221c 0%, #1c1914 100%);
+  border-color: rgba(221, 186, 119, 0.65);
+  color: var(--accent-hi);
+}
+
+.tile.state-scanner {
+  background: linear-gradient(165deg, #1c2426 0%, #151b1d 100%);
+  border-color: rgba(140, 184, 198, 0.58);
+  color: #a9d0dc;
+}
+
+.tile.state-blocked {
+  background: linear-gradient(165deg, #27221d 0%, #1c1814 100%);
+  border-color: var(--accent);
+  color: var(--accent-hi);
+}
+
+.tile.state-mine {
+  background: linear-gradient(165deg, #3c1915 0%, #26100d 100%);
+  border-color: var(--danger);
+  color: #ff9c90;
+}
+
+.tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tile-tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mini board on result */
+.board-grid-mini {
+  gap: 6px;
+}
+
+.board-grid-mini .tile {
+  min-height: 44px;
+  border-radius: 8px;
+  box-shadow: none;
+  transform: none;
+  animation: none;
+  cursor: default;
+}
+
+.board-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  margin-top: 10px;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* Play player strip */
+.play-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.play-pill {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.play-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pill-shields {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent-hi);
+}
+
+.pill-blame {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--danger-soft);
+  color: #f6b3a9;
+  border: 1px solid rgba(217, 74, 56, 0.55);
+}
+
+/* ==================== RESULT SCREEN ==================== */
+.result-banner {
+  text-align: center;
+  padding: 16px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.result-banner.is-boom {
+  border-color: var(--danger);
+  background: linear-gradient(180deg, rgba(217, 74, 56, 0.16), var(--surface));
+}
+
+.result-banner.is-safe {
+  border-color: var(--safe);
+  background: linear-gradient(180deg, rgba(94, 158, 130, 0.16), var(--surface));
+}
+
+.result-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  margin-bottom: 6px;
+  border: 1px solid currentColor;
+}
+
+.result-banner.is-boom .result-icon {
+  color: #f08a7c;
+  background: var(--danger-soft);
+}
+
+.result-banner.is-safe .result-icon {
+  color: #7cc0a2;
+  background: var(--safe-soft);
+}
+
+.result-title {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 700;
+}
+
+.result-sub {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.result-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rm-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.rm-box-wide {
+  grid-column: 1 / -1;
+}
+
+.rm-lbl {
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+
+.rm-val {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.rm-val-text {
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  color: var(--accent-hi);
+}
+
+.panel-heading {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.ledger-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ledger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--surface-inset);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-row.is-boom {
+  border: 1px solid rgba(217, 74, 56, 0.55);
+  color: #f6b3a9;
+}
+
+.ledger-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+/* ==================== MODALS ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(10, 11, 13, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 20px 18px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.modal-card-danger {
+  border-color: var(--danger);
+}
+
+.modal-svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  color: var(--ink);
+}
+
+.modal-svg-brass {
+  color: var(--accent-hi);
+}
+
+.modal-svg-danger {
+  color: #f08a7c;
+}
+
+.modal-svg-safe {
+  color: #7cc0a2;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 700;
+}
+
+.scan-verdict {
+  font-size: 1.65rem;
+  letter-spacing: 0.06em;
+}
+
+.scan-verdict.is-safe {
+  color: #7cc0a2;
+}
+
+.scan-verdict.is-mine {
+  color: #f08a7c;
+}
+
+.modal-sub {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.target-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.target-btn {
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.target-btn:hover {
+  background: var(--accent);
+  color: #14120e;
+}
+
+.modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.text-input {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-inset);
+  color: var(--ink);
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* ==================== HELP DIALOG ==================== */
+dialog {
+  width: min(500px, calc(100vw - 24px));
+  max-height: min(86dvh, 720px);
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+dialog::backdrop {
+  background: rgba(8, 9, 12, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+
+.dialog-header h2 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+#close {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.guide-sections p {
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #dfd9ce;
+}
+
+.guide-sections strong {
+  color: var(--accent-hi);
+}
+
+.guide-meta {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin: 6px 0 14px;
+}
+
+dialog h3 {
+  margin: 14px 0 4px;
+  font-size: 0.88rem;
+  color: var(--accent-hi);
+}
+
+dialog p {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+#update {
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-hi);
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#updateStatus {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--accent-hi);
+  margin: 4px 0 8px;
+}
+
+#offline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+#offline small {
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+#versions {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--surface-inset);
+}
+
+#versions summary {
+  cursor: pointer;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.current-version {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin: 6px 0;
+}
+
+#pastVersions {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+#pastVersions span {
+  display: inline-flex;
+  gap: 10px;
+}
+
+#pastVersions a {
+  color: var(--accent-hi);
+}
+
+dialog footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.footer-links a {
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-links a:hover {
+  color: var(--accent-hi);
+}
+
+dialog details pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  background: var(--surface-inset);
+  padding: 10px;
+  border-radius: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+/* ==================== TOAST & ERROR BOUNDARY ==================== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  transform: translate(-50%, 10px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #f2ede4;
+  color: #14120e;
+  font-size: 0.84rem;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 160;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.toast.is-open {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.error-boundary {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 250;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #2b1614;
+  border: 1px solid var(--danger);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.error-boundary-msg {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.error-boundary-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.error-btn {
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.error-btn-primary {
+  background: var(--accent);
+  color: #14120e;
+  border-color: var(--accent-hi);
+  font-weight: 700;
+}
+
+.error-btn-close {
+  margin-inline-start: auto;
+  min-width: var(--tap-min);
+}
+
+/* ==================== DESKTOP & REDUCED MOTION ==================== */
+@media (min-width: 720px) {
+  .app-shell {
+    max-width: 600px;
+  }
+  .board-grid {
+    gap: 12px;
+  }
+  .tile {
+    min-height: 82px;
+  }
+  .tile-num {
+    font-size: 1.04rem;
+  }
+  .setup-actions {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+  }
+  .result-actions {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+  }
+}
+
+@media (max-width: 390px) {
+  .board-grid {
+    gap: 8px;
+  }
+  .hud-metrics {
+    gap: 7px;
+  }
+  .metric {
+    min-width: 36px;
+  }
+  .turn-player {
+    max-width: 90px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .flash-overlay.is-flashing {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .board-frame.is-tension {
+    animation: none !important;
+    border-color: var(--danger);
+  }
+}
+</style>
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong class="brand-name" id="brandName">Table Mines</strong>
+        <span class="version-line" dir="ltr"><small id="version">v001</small><span class="beta-tag"> · Beta</span><span class="author-by"> by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btnRestartTop" type="button" aria-label="Restart" title="Restart" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSound" type="button" aria-label="Sound on" aria-pressed="true" title="Sound">
+          <svg id="iconSoundOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="iconSoundOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button class="icon-btn help-btn" id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main id="mainStage">
+      <!-- ==================== SCREEN 1: SETUP ==================== -->
+      <section id="screen-setup" class="screen active" aria-labelledby="setupHeading">
+        <div class="hero">
+          <div class="hero-kicker">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="5" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="19"/><line x1="5" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="19" y2="12"/></svg>
+            <span id="setupBadge">Tabletop Party Game</span>
+          </div>
+          <h1 class="hero-title" id="setupHeading">Tabletop flip-tile bluff · One hand, zero talking</h1>
+        </div>
+
+        <div class="panel">
+          <div class="cfg-row">
+            <span class="cfg-label" id="lblBoard">Board Size</span>
+            <div class="segmented" role="group" aria-labelledby="lblBoard">
+              <button class="seg-btn active" id="btnBoard16" type="button" aria-pressed="true" data-board="16">
+                <span class="seg-main" dir="ltr">4 × 4</span>
+                <span class="seg-sub" id="subBoard16">16 tiles · Quick</span>
+              </button>
+              <button class="seg-btn" id="btnBoard20" type="button" aria-pressed="false" data-board="20">
+                <span class="seg-main" dir="ltr">4 × 5</span>
+                <span class="seg-sub" id="subBoard20">20 tiles · Tense</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cfg-divider"></div>
+
+          <div class="cfg-row">
+            <span class="cfg-label" id="lblMines">Mine Count</span>
+            <div class="segmented" role="group" aria-labelledby="lblMines">
+              <button class="seg-btn active" id="btnMine1" type="button" aria-pressed="true" data-mines="1">
+                <span class="seg-main" id="mainMine1">1 Mine</span>
+                <span class="seg-sub" id="subMine1">Classic</span>
+              </button>
+              <button class="seg-btn" id="btnMine2" type="button" aria-pressed="false" data-mines="2">
+                <span class="seg-main" id="mainMine2">2 Mines</span>
+                <span class="seg-sub" id="subMine2">High Pressure</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cfg-divider"></div>
+
+          <div class="cfg-row cfg-row-inline">
+            <div>
+              <span class="cfg-label" id="lblPlayers">Players</span>
+              <span class="cfg-note" id="notePlayers">For blame targeting &amp; survival log</span>
+            </div>
+            <div class="stepper" dir="ltr">
+              <button class="step-btn" id="btnPMinus" type="button" aria-label="Decrease players">−</button>
+              <span class="step-val" id="valPlayers">4</span>
+              <button class="step-btn" id="btnPPlus" type="button" aria-label="Increase players">+</button>
+            </div>
+          </div>
+
+          <div class="cfg-divider"></div>
+
+          <div class="cfg-row cfg-row-inline">
+            <div>
+              <span class="cfg-label" id="lblCards">Strategy Cards</span>
+              <span class="cfg-note" id="noteCards">Blame · Shield · Scanner</span>
+            </div>
+            <button class="switch" id="btnToggleCards" type="button" role="switch" aria-checked="true" aria-labelledby="lblCards">
+              <span class="switch-thumb" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setup-roster-preview">
+          <div class="roster-hint" id="lblRenameHint">Tap a player pill to rename</div>
+          <div class="player-chips" id="setupPlayerChips"></div>
+        </div>
+
+        <div class="setup-actions">
+          <button class="btn btn-brass" id="btnStartGame" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="txtStartBtn">Start Round</span>
+          </button>
+          <button class="btn btn-outline" id="btnShareApp" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span id="txtShareApp">Share Game</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 2: PLAY ==================== -->
+      <section id="screen-play" class="screen" hidden aria-label="Game board">
+        <div class="hud-bar" id="hudBar">
+          <div class="turn-cell">
+            <span class="turn-kicker" id="txtTurnLabel">Turn</span>
+            <div class="turn-player-row">
+              <strong class="turn-player" id="hudPlayer">P1</strong>
+              <span class="turn-tag" id="hudTurnTag" hidden>Forced ×2</span>
+            </div>
+          </div>
+          <div class="hud-metrics" dir="ltr">
+            <div class="metric">
+              <span class="metric-lbl" id="lblStatSafe">Safe</span>
+              <span class="metric-val" id="valSafe">0/15</span>
+            </div>
+            <div class="metric">
+              <span class="metric-lbl" id="lblStatMines">Mines</span>
+              <span class="metric-val metric-danger" id="valMines">1</span>
+            </div>
+            <div class="metric">
+              <span class="metric-lbl" id="lblStatLeft">Left</span>
+              <span class="metric-val metric-brass" id="valLeft">16</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-strip" id="statusStrip" role="status" aria-live="polite">
+          <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+          <span id="statusText"></span>
+        </div>
+
+        <div class="board-frame" id="boardFrame">
+          <div class="board-grid" id="boardGrid" role="group" aria-label="Tiles"></div>
+        </div>
+
+        <div class="play-players" id="playPlayers" aria-label="Players"></div>
+      </section>
+
+      <!-- ==================== SCREEN 3: RESULT ==================== -->
+      <section id="screen-result" class="screen" hidden aria-labelledby="resultTitle">
+        <div class="result-banner" id="resultBanner">
+          <div class="result-icon" id="resultIcon" aria-hidden="true"></div>
+          <h2 class="result-title" id="resultTitle">Game Over</h2>
+          <p class="result-sub" id="resultSub"></p>
+        </div>
+
+        <div class="result-metrics">
+          <div class="rm-box">
+            <span class="rm-lbl" id="lblResSurvived">Tiles Cleared</span>
+            <strong class="rm-val" id="valResSurvived" dir="ltr">0/15</strong>
+          </div>
+          <div class="rm-box">
+            <span class="rm-lbl" id="lblResShields">Shield Saves</span>
+            <strong class="rm-val" id="valResShields" dir="ltr">0</strong>
+          </div>
+          <div class="rm-box">
+            <span class="rm-lbl" id="lblResScans">Scans Used</span>
+            <strong class="rm-val" id="valResScans" dir="ltr">0</strong>
+          </div>
+          <div class="rm-box rm-box-wide">
+            <span class="rm-lbl" id="lblResBlame">Most Lethal Blame</span>
+            <strong class="rm-val rm-val-text" id="valResBlame">—</strong>
+          </div>
+        </div>
+
+        <div class="panel reveal-board-panel">
+          <div class="board-grid board-grid-mini" id="resultBoardGrid" aria-label="Final revealed board"></div>
+          <div class="board-legend" id="boardLegend"></div>
+        </div>
+
+        <div class="panel ledger-panel">
+          <div class="panel-heading" id="lblRosterTitle">Player Ledger</div>
+          <ul class="ledger-list" id="resultLedger"></ul>
+        </div>
+
+        <div class="result-actions">
+          <button class="btn btn-brass" id="btnPlayAgain" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            <span id="txtPlayAgain">Play Again</span>
+          </button>
+          <button class="btn btn-outline" id="btnShareResult" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span id="txtShareResult">Share Result</span>
+          </button>
+          <button class="btn btn-ghost" id="btnBackSetup" type="button">
+            <span id="txtBackSetup">Change Setup</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Blame Target Modal -->
+  <div class="modal-backdrop" id="blameModal" hidden role="dialog" aria-modal="true" aria-labelledby="blameHeading">
+    <div class="modal-card">
+      <div class="modal-svg" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+      </div>
+      <h3 class="modal-title" id="blameHeading">Blame Card Drawn</h3>
+      <p class="modal-sub" id="blameSub"></p>
+      <div class="target-grid" id="blameTargets"></div>
+    </div>
+  </div>
+
+  <!-- Shield Acquired Modal -->
+  <div class="modal-backdrop" id="shieldGotModal" hidden role="dialog" aria-modal="true" aria-labelledby="shieldGotHeading">
+    <div class="modal-card">
+      <div class="modal-svg modal-svg-brass" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <h3 class="modal-title" id="shieldGotHeading">Immunity Shield Secured</h3>
+      <p class="modal-sub" id="shieldGotSub"></p>
+      <button class="btn btn-brass" id="btnShieldGotOk" type="button">Keep &amp; Continue</button>
+    </div>
+  </div>
+
+  <!-- Scanner Peek Reveal Modal -->
+  <div class="modal-backdrop" id="scanModal" hidden role="dialog" aria-modal="true" aria-labelledby="scanHeading">
+    <div class="modal-card" id="scanModalCard">
+      <div class="modal-svg" id="scanResultIcon" aria-hidden="true"></div>
+      <h3 class="modal-title scan-verdict" id="scanHeading">SAFE</h3>
+      <p class="modal-sub" id="scanSub"></p>
+      <button class="btn btn-brass" id="btnScanClose" type="button">Got it, Hide</button>
+    </div>
+  </div>
+
+  <!-- Shield Decision Modal (when stepping on mine with shield) -->
+  <div class="modal-backdrop" id="mineShieldModal" hidden role="dialog" aria-modal="true" aria-labelledby="mineShieldHeading">
+    <div class="modal-card modal-card-danger">
+      <div class="modal-svg modal-svg-danger" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.9" y2="19.1"/></svg>
+      </div>
+      <h3 class="modal-title" id="mineShieldHeading">Mine Triggered!</h3>
+      <p class="modal-sub" id="mineShieldSub"></p>
+      <div class="modal-stack">
+        <button class="btn btn-brass" id="btnUseShield" type="button">Use Shield · Pass Crisis</button>
+        <button class="btn btn-danger-outline" id="btnAcceptBoom" type="button">Accept Defeat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Player Modal -->
+  <div class="modal-backdrop" id="renameModal" hidden role="dialog" aria-modal="true" aria-labelledby="renameHeading">
+    <div class="modal-card">
+      <h3 class="modal-title" id="renameHeading">Rename Player</h3>
+      <input type="text" class="text-input" id="renameInput" maxlength="10" autocomplete="off">
+      <div class="modal-row">
+        <button class="btn btn-ghost" id="btnRenameCancel" type="button">Cancel</button>
+        <button class="btn btn-brass" id="btnRenameSave" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restart Confirm Modal -->
+  <div class="modal-backdrop" id="restartModal" hidden role="dialog" aria-modal="true" aria-labelledby="restartHeading">
+    <div class="modal-card">
+      <h3 class="modal-title" id="restartHeading">End current round?</h3>
+      <p class="modal-sub" id="restartSub"></p>
+      <div class="modal-row">
+        <button class="btn btn-ghost" id="btnRestartCancel" type="button">Cancel</button>
+        <button class="btn btn-danger-outline" id="btnRestartConfirm" type="button">Back to Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help & Info Dialog -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-header">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="guide-sections" id="guideContent"></div>
+    <p class="guide-meta" id="shortcutsHint"></p>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author">TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.</p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=table-mines&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback" aria-label="Report issue, suggestion, or wish (opens in a new tab)">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps" aria-label="More apps by TaiOne (opens in a new tab)">More apps by TaiOne ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="error-boundary" id="errorBoundary" role="alert" aria-live="assertive" hidden>
+    <p class="error-boundary-msg" id="errorBoundaryMsg">Something unexpected happened. Reload or reset saved preferences.</p>
+    <div class="error-boundary-actions">
+      <button class="error-btn error-btn-primary" id="btnErrorReload" type="button">Reload</button>
+      <button class="error-btn" id="btnErrorReset" type="button">Reset Settings</button>
+      <button class="error-btn error-btn-close" id="btnErrorClose" type="button" aria-label="Close">×</button>
+    </div>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsLabel": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "feedbackLabel": "Report issue, suggestion, or wish (opens in a new tab)",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsLabel": "查看 TaiOne 的其他應用程式（另開新分頁）",
+    "feedback": "回報問題／建議／敲碗",
+    "feedbackLabel": "回報問題、建議或敲碗（另開新分頁）",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsLabel": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "feedback": "反馈问题／建议／许愿",
+    "feedbackLabel": "反馈问题、建议或许愿（在新标签页打开）",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "moreApps": "TaiOne のほかのアプリを見る ↗",
+    "moreAppsLabel": "TaiOne のほかのアプリを見る（新しいタブで開く）",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "feedbackLabel": "不具合報告・ご提案・リクエスト（新しいタブで開く）",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "moreAppsLabel": "TaiOne의 다른 앱 보기 (새 탭에서 열기)",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "feedbackLabel": "문제 신고, 제안 또는 새 앱 요청 (새 탭에서 열기)",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Más apps de TaiOne ↗",
+    "moreAppsLabel": "Más apps de TaiOne (se abre en una pestaña nueva)",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "feedbackLabel": "Reportar problema, sugerencia o idea (se abre en una pestaña nueva)",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsLabel": "Mais apps de TaiOne (abre em nova aba)",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "feedbackLabel": "Relatar problema, sugestão ou ideia (abre em nova aba)",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "moreApps": "Autres apps de TaiOne ↗",
+    "moreAppsLabel": "Autres apps de TaiOne (s’ouvre dans un nouvel onglet)",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "feedbackLabel": "Signaler un bug, une suggestion ou une idée (nouvel onglet)",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsLabel": "Weitere Apps von TaiOne (öffnet in neuem Tab)",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "feedbackLabel": "Problem melden, Vorschlag oder Wunsch (öffnet in neuem Tab)",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsLabel": "Altre app di TaiOne (si apre in una nuova scheda)",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "feedbackLabel": "Segnala problema, suggerimento o idea (nuova scheda)",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "moreAppsLabel": "Другие приложения TaiOne (в новой вкладке)",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "feedbackLabel": "Сообщить о проблеме, идее или пожелании (в новой вкладке)",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗",
+    "moreAppsLabel": "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "feedbackLabel": "Sorun bildir, öneri veya istek (yeni sekmede açılır)",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "moreApps": "تطبيقات أخرى من TaiOne ↗",
+    "moreAppsLabel": "تطبيقات أخرى من TaiOne (تفتح في تبويب جديد)",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "feedbackLabel": "الإبلاغ عن مشكلة أو اقتراح أو أمنية (تفتح في تبويب جديد)",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "moreApps": "TaiOne के और ऐप देखें ↗",
+    "moreAppsLabel": "TaiOne के और ऐप देखें (नए टैब में खुलता है)",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "feedbackLabel": "समस्या रिपोर्ट, सुझाव या अनुरोध (नए टैब में खुलता है)",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "moreAppsLabel": "TaiOne-এর আরও অ্যাপ (নতুন ট্যাবে খোলে)",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "feedbackLabel": "সমস্যা জানান, পরামর্শ বা অনুরোধ (নতুন ট্যাবে খোলে)",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "moreAppsLabel": "Aplikasi TaiOne lainnya (buka di tab baru)",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "feedbackLabel": "Laporkan masalah, saran, atau ide (buka di tab baru)",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "moreAppsLabel": "Ứng dụng khác của TaiOne (mở trong thẻ mới)",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "feedbackLabel": "Báo lỗi, góp ý hoặc đề xuất (mở trong thẻ mới)",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "moreAppsLabel": "แอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "feedbackLabel": "แจ้งปัญหา ข้อเสนอแนะ หรือขอแอปใหม่ (เปิดในแท็บใหม่)",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const GAME_UI = {
+  en: {
+    brand: 'Table Mines',
+    subtitle: 'Tabletop flip-tile bluff · One hand, zero talking',
+    badge: 'Tabletop Party Game',
+    metaDesc: 'Minimal tabletop flip-tile mine game for one phone laid flat. 3-second setup, blame cards, shield saves, radar scan, tension heartbeat, offline-ready.',
+    cfgBoard: 'Board Size',
+    board16: '4 × 4',
+    board16Sub: '16 tiles · Quick',
+    board20: '4 × 5',
+    board20Sub: '20 tiles · Tense',
+    cfgMines: 'Mine Count',
+    mine1: '1 Mine',
+    mine1Sub: 'Classic',
+    mine2: '2 Mines',
+    mine2Sub: 'High Pressure',
+    cfgPlayers: 'Players',
+    playersHint: 'For blame targeting & survival log',
+    cfgCards: 'Strategy Cards',
+    cfgCardsSub: 'Blame · Shield · Scanner',
+    startBtn: 'Start Round',
+    shareBtn: 'Share Game',
+    restartBtn: 'Restart',
+    soundOn: 'Sound on',
+    soundOff: 'Sound muted',
+    turnLabel: 'Turn',
+    forcedLabel: 'Forced ×{n}',
+    chainLabel: 'Shield Pass',
+    safeStat: 'Safe',
+    mineStat: 'Mines',
+    leftStat: 'Left',
+    tensionHint: 'Final zone · Heartbeat active',
+    scanModeHint: 'Scanner active: tap a highlighted tile to peek safely',
+    scanFallbackHint: 'No adjacent hidden tiles left — peek any hidden tile',
+    shieldBadge: 'Shield',
+    blameBadge: '×{n}',
+    safeCountShort: '{n} safe',
+    playerDefault: 'P{n}',
+    renameHint: 'Tap a player pill to rename',
+    renameTitle: 'Rename Player',
+    cancel: 'Cancel',
+    save: 'Save',
+    confirm: 'OK',
+    // Card modals
+    blameTitle: 'Blame Card Drawn',
+    blameSub: 'Choose any other player. On their next turn, they must flip 2 tiles in a row.',
+    blameConfirmPrefix: 'Target ',
+    shieldGotTitle: 'Immunity Shield Secured',
+    shieldGotSub: 'Keep this shield in reserve. If you hit a mine, spend it to survive and pass the danger to the next player.',
+    shieldGotFull: 'Shield rack full (max 2). This tile counts as safe.',
+    shieldGotBtn: 'Keep & Continue',
+    scanResultSafe: 'SAFE',
+    scanResultMine: 'DANGER · MINE',
+    scanResultNote: 'Private peek for {player}. Hide before passing the phone.',
+    scanHideBtn: 'Got it, Hide',
+    // Shield save decision on mine
+    mineShieldTitle: 'Mine Triggered!',
+    mineShieldSub: '{player} holds {count} shield(s). Spend 1 to disarm this blast, re-hide the mine among remaining tiles, and force the next player to flip 2 tiles?',
+    mineShieldDefusedOnly: '{player} holds {count} shield(s). No other hidden tiles remain — spend 1 shield to defuse the final mine and end with everyone surviving!',
+    mineShieldUse: 'Use Shield · Pass Crisis',
+    mineShieldAccept: 'Accept Defeat',
+    mineRelocatedToast: 'Crisis passed! Mine re-hidden & {next} must flip 2.',
+    // Restart confirm
+    restartTitle: 'End current round?',
+    restartSub: 'Current board progress and held shields will be cleared.',
+    restartConfirm: 'Back to Setup',
+    // Result
+    resultBoomTitle: '{player} Detonated!',
+    resultBoomSub: 'Tile #{tile} held a live mine.',
+    resultSafeTitle: 'All Cleared!',
+    resultSafeSub: 'Every hidden mine was neutralized. Everyone survives.',
+    statSurvived: 'Tiles Cleared',
+    statBlameTitle: 'Most Lethal Blame',
+    statBlameNone: 'None used this round',
+    statBlameForced: '{by} forced {victim} to double-flip',
+    statBlameCount: '{by} ({count}× blame)',
+    statBlameShieldPass: '{by} shield-passed crisis to {victim}',
+    statShieldUsed: 'Shield Saves',
+    statScansUsed: 'Scans Used',
+    rosterTitle: 'Player Ledger',
+    statusDetonated: 'Detonated',
+    statusSurvived: 'Survived',
+    statusBlocked: 'Blocked {n}',
+    playAgain: 'Play Again',
+    shareResult: 'Share Result',
+    backSetup: 'Change Setup',
+    legendSafe: 'Safe',
+    legendMine: 'Mine',
+    legendBlame: 'Blame',
+    legendShield: 'Shield',
+    legendScan: 'Scanner',
+    legendBlocked: 'Defused',
+    // Toasts & errors
+    copiedLink: 'Link copied',
+    copiedResult: 'Result copied',
+    copyFailed: 'Copy unavailable — copy from address bar',
+    shareText: 'Table Mines — minimal tabletop flip-tile bluff game (offline-ready):',
+    resultShareLine: 'Table Mines · {outcome} · {cleared}/{total} tiles cleared · Blame MVP: {mvp}',
+    errorFallback: 'Something unexpected happened. Reload or reset saved preferences.',
+    reload: 'Reload',
+    resetPrefs: 'Reset Settings',
+    guide: [
+      '<strong>3-second setup:</strong> Pick board size (<strong>4×4</strong> or <strong>4×5</strong>), mine count (<strong>1</strong> or <strong>2</strong>), player count, and toggle <strong>Strategy Cards</strong>. Place the phone flat on the table.',
+      '<strong>Flip one tile per turn:</strong> Players take turns tapping any face-down slate tile with one hand. When only <strong>3–4 tiles remain</strong>, the low-frequency heartbeat starts automatically.',
+      '<strong>Blame Card:</strong> Assign any other player to flip <strong>2 tiles in a row</strong> on their next turn. Hits during a forced turn are credited as the round’s most lethal blame.',
+      '<strong>Immunity Shield:</strong> Hold up to 2 shields. When you hit a mine, choose whether to spend a shield to <strong>re-hide that mine</strong> among remaining hidden tiles and pass a <strong>forced double-flip</strong> to the next player.',
+      '<strong>Scanner:</strong> Peek safely at an adjacent hidden tile (or any hidden tile if none are adjacent). The popup shows only <strong>SAFE</strong> or <strong>DANGER</strong> — tap to hide before the next player looks.',
+      '<strong>Audio &amp; haptics note:</strong> Sound is synthesized offline via Web Audio (no external files, no silent keep-alive audio). Hardware mute switches, backgrounding the tab, or reduced-motion settings can silence audio, vibration, or screen flashes.',
+      '<strong>Privacy &amp; shortcuts:</strong> Player labels and preferences stay strictly in your browser. Press <strong>?</strong> for help, <strong>Esc</strong> to close dialogs, and <strong>Ctrl/⌘+S</strong> to save the offline HTML.'
+    ],
+    shortcutsHint: 'Tiles support Tab + Enter/Space. All data stays locally on this device.'
+  },
+  'zh-TW': {
+    brand: '黑金掃雷',
+    subtitle: '一機平放桌中 · 單手翻磚 · 零發言博弈',
+    badge: '飯局 KTV 策略桌遊',
+    metaDesc: '極簡石板黃銅質感桌面翻牌地雷遊戲。3 秒開局、嫁禍卡、免死盾、掃描儀、最後緊張心跳音，零發言門檻、完全離線可用。',
+    cfgBoard: '棋盤大小',
+    board16: '4 × 4',
+    board16Sub: '16 格 · 標準快局',
+    board20: '4 × 5',
+    board20Sub: '20 格 · 加大高壓',
+    cfgMines: '地雷數量',
+    mine1: '1 雷',
+    mine1Sub: '經典',
+    mine2: '2 雷',
+    mine2Sub: '高壓',
+    cfgPlayers: '玩家人數',
+    playersHint: '用於指定嫁禍目標與存活紀錄',
+    cfgCards: '策略卡',
+    cfgCardsSub: '嫁禍卡 · 免死盾 · 掃描儀',
+    startBtn: '開始翻磚',
+    shareBtn: '分享遊戲',
+    restartBtn: '重開',
+    soundOn: '音效開啟',
+    soundOff: '音效靜音',
+    turnLabel: '回合',
+    forcedLabel: '連點 ×{n}',
+    chainLabel: '危機延續',
+    safeStat: '安全',
+    mineStat: '地雷',
+    leftStat: '剩餘',
+    tensionHint: '最後危險區 · 低頻心跳啟動',
+    scanModeHint: '掃描儀啟動：點選黃銅虛線相鄰暗磚偷看真偽',
+    scanFallbackHint: '周圍已無暗磚，可任選一格暗磚偷看',
+    shieldBadge: '免死盾',
+    blameBadge: '×{n}',
+    safeCountShort: '存活 {n} 格',
+    playerDefault: 'P{n}',
+    renameHint: '輕點玩家標籤可自訂短名',
+    renameTitle: '編輯玩家名稱',
+    cancel: '取消',
+    save: '儲存',
+    confirm: '確定',
+    // Card modals
+    blameTitle: '抽到嫁禍卡',
+    blameSub: '指定任一位其他玩家，他下次輪到回合時必須連續翻開 2 格。',
+    blameConfirmPrefix: '指定 ',
+    shieldGotTitle: '獲得免死盾',
+    shieldGotSub: '盾牌保留在手中。踩到地雷時可選擇消耗抵銷，將危機重新埋回暗磚並轉嫁給下一家！',
+    shieldGotFull: '免死盾已達上限（2 面），本磚視同安全過關。',
+    shieldGotBtn: '收下繼續',
+    scanResultSafe: '安全',
+    scanResultMine: '危險 · 地雷',
+    scanResultNote: '僅供 {player} 偷看。確認記住後立即蓋回！',
+    scanHideBtn: '記住了，蓋回',
+    // Shield save decision on mine
+    mineShieldTitle: '踩中地雷！',
+    mineShieldSub: '{player} 手上有 {count} 面免死盾。是否消耗 1 面抵銷爆炸，把這顆雷秘密重埋回剩餘暗磚，並強制下一家連點 2 格？',
+    mineShieldDefusedOnly: '{player} 手上有 {count} 面免死盾。已無其他暗磚可藏，消耗 1 面盾牌即可拆彈成功、全員倖存！',
+    mineShieldUse: '消耗免死盾 · 轉嫁危機',
+    mineShieldAccept: '認輸引爆',
+    mineRelocatedToast: '危機延續！地雷已重埋，{next} 下回合連點 2 格。',
+    // Restart confirm
+    restartTitle: '結束目前這局？',
+    restartSub: '目前的盤面進度與手中免死盾將會清空。',
+    restartConfirm: '返回設定',
+    // Result
+    resultBoomTitle: '{player} 引爆地雷！',
+    resultBoomSub: '第 #{tile} 格暗藏地雷，本局結算。',
+    resultSafeTitle: '全員安全通關！',
+    resultSafeSub: '所有地雷都已化解，無人出局。',
+    statSurvived: '存活翻開格數',
+    statBlameTitle: '最致命嫁禍',
+    statBlameNone: '本局無人動用嫁禍',
+    statBlameForced: '{by} 嫁禍 {victim} 連點踩雷',
+    statBlameCount: '{by}（發動 {count} 次）',
+    statBlameShieldPass: '{by} 用免死盾將危機轉給 {victim}',
+    statShieldUsed: '免死盾抵銷',
+    statScansUsed: '掃描次數',
+    rosterTitle: '玩家存活紀錄',
+    statusDetonated: '踩雷出局',
+    statusSurvived: '安全存活',
+    statusBlocked: '擋雷 {n}',
+    playAgain: '再來一局',
+    shareResult: '分享戰績',
+    backSetup: '調整設定',
+    legendSafe: '安全',
+    legendMine: '地雷',
+    legendBlame: '嫁禍',
+    legendShield: '盾牌',
+    legendScan: '掃描',
+    legendBlocked: '拆彈',
+    // Toasts & errors
+    copiedLink: '已複製連結',
+    copiedResult: '已複製戰績',
+    copyFailed: '無法自動複製，請從網址列複製',
+    shareText: '黑金掃雷｜免開口單手桌面翻磚地雷遊戲（完全離線）：',
+    resultShareLine: '黑金掃雷 · {outcome} · 存活翻開 {cleared}/{total} 格 · 最致命嫁禍：{mvp}',
+    errorFallback: '發生未預期的錯誤，可重新載入或重設本機設定。',
+    reload: '重新載入',
+    resetPrefs: '重設設定',
+    guide: [
+      '<strong>3 秒開局：</strong>選擇棋盤大小（<strong>4×4</strong> 或 <strong>4×5</strong>）、地雷數（<strong>1 雷經典</strong>或 <strong>2 雷高壓</strong>）、人數與<strong>策略卡開關</strong>，將手機平放在桌中。',
+      '<strong>輪流單手翻磚：</strong>每人每回合只需點選一格暗磚。當場上僅剩最後 <strong>3～4 格</strong>時，會自動啟動<strong>低頻心跳緊張音效</strong>。',
+      '<strong>嫁禍卡：</strong>指定任一位其他玩家，下次輪到他時必須<strong>連續翻開 2 格</strong>。結算時會特別記錄誰發動了<strong>最致命的嫁禍</strong>。',
+      '<strong>免死盾：</strong>每人最多保留 2 面盾牌。踩雷當下可選擇<strong>消耗盾牌抵銷</strong>，將地雷秘密重埋回剩餘暗磚中，並強制下一家連點 2 格延續危機！',
+      '<strong>掃描儀：</strong>可偷看一格相鄰暗磚（周圍無暗磚時改選全盤任意暗磚）。畫面只會秘密顯示<strong>安全</strong>或<strong>危險</strong>，記住後立即蓋回即可。',
+      '<strong>音效與震動提醒：</strong>所有音效皆由瀏覽器 <strong>Web Audio 即時合成</strong>（無外部音檔、零無聲音訊防休眠）。靜音開關、切到背景或開啟減少動態效果時，音效／震動／爆閃可能被停用。',
+      '<strong>隱私與快捷鍵：</strong>設定與玩家短名僅存於本機。按 <strong>?</strong> 開啟說明、<strong>Esc</strong> 關閉彈窗、<strong>Ctrl/⌘+S</strong> 下載單檔離線版。'
+    ],
+    shortcutsHint: '支援鍵盤 Tab 與 Enter/Space 操作；所有資料僅保存於本機裝置。'
+  }
+};
+
+function getGameUI(lang) {
+  if (lang === 'zh-TW') return GAME_UI['zh-TW'];
+  return GAME_UI.en;
+}
+
+if (typeof module !== 'undefined') module.exports = { GAME_UI, getGameUI };
+</script>
+<script>
+'use strict';
+
+// ======================== PURE GAME CORE (Testable) ========================
+const SETUP_SCHEMA_VERSION = 1;
+const STORAGE_KEY = 'table-mines:setup';
+const LANG_KEY = 'table-mines:lang';
+const TOAST_MS = 1800;
+const MAX_SHIELDS = 2;
+
+function getCardComposition(boardSize, mineCount, cardsEnabled) {
+  const mines = mineCount === 2 ? 2 : 1;
+  const total = boardSize === 20 ? 20 : 16;
+  if (!cardsEnabled) {
+    return { total, mines, trap: 0, shield: 0, scanner: 0, safe: total - mines };
+  }
+  if (total === 20) {
+    const trap = 2;
+    const shield = mines === 2 ? 2 : 1;
+    const scanner = 1;
+    return { total, mines, trap, shield, scanner, safe: total - mines - trap - shield - scanner };
+  }
+  const trap = 1;
+  const shield = 1;
+  const scanner = 1;
+  return { total, mines, trap, shield, scanner, safe: total - mines - trap - shield - scanner };
+}
+
+function shuffleArray(items, rng = Math.random) {
+  const arr = items.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+function createDeck(boardSize, mineCount, cardsEnabled, rng = Math.random) {
+  const comp = getCardComposition(boardSize, mineCount, cardsEnabled);
+  const kinds = [];
+  for (let i = 0; i < comp.mines; i++) kinds.push('mine');
+  for (let i = 0; i < comp.trap; i++) kinds.push('trap');
+  for (let i = 0; i < comp.shield; i++) kinds.push('shield');
+  for (let i = 0; i < comp.scanner; i++) kinds.push('scanner');
+  for (let i = 0; i < comp.safe; i++) kinds.push('safe');
+  return shuffleArray(kinds, rng).map((kind, idx) => ({
+    index: idx,
+    kind,
+    revealed: false,
+    revealedBy: null,
+    blocked: false
+  }));
+}
+
+function getAdjacentIndices(index, total, cols = 4) {
+  const rows = Math.ceil(total / cols);
+  const r = Math.floor(index / cols);
+  const c = index % cols;
+  const out = [];
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+        const ni = nr * cols + nc;
+        if (ni < total) out.push(ni);
+      }
+    }
+  }
+  return out;
+}
+
+function getHiddenCount(tiles) {
+  let count = 0;
+  for (const t of tiles) if (!t.revealed) count++;
+  return count;
+}
+
+function getTensionThreshold(mineCount) {
+  return mineCount === 2 ? 4 : 3;
+}
+
+function relocateMineForShield(tiles, mineIndex, rng = Math.random) {
+  const hiddenOthers = [];
+  for (let i = 0; i < tiles.length; i++) {
+    if (i !== mineIndex && !tiles[i].revealed) hiddenOthers.push(i);
+  }
+  tiles[mineIndex].revealed = true;
+  tiles[mineIndex].blocked = true;
+  if (!hiddenOthers.length) {
+    return { relocated: false, newMineIndex: null };
+  }
+  const safeTargets = hiddenOthers.filter(i => tiles[i].kind !== 'mine');
+  if (!safeTargets.length) {
+    return { relocated: false, newMineIndex: null };
+  }
+  const targetIdx = safeTargets[Math.floor(rng() * safeTargets.length)];
+  const swappedKind = tiles[targetIdx].kind;
+  tiles[targetIdx].kind = 'mine';
+  tiles[mineIndex].kind = swappedKind;
+  return { relocated: true, newMineIndex: targetIdx };
+}
+
+function resolveFatalBlame(game) {
+  if (game.fatalBlame) return game.fatalBlame;
+  if (game.blameEvents.length) {
+    const counts = new Map();
+    for (const ev of game.blameEvents) {
+      counts.set(ev.by, (counts.get(ev.by) || 0) + 1);
+    }
+    let bestPlayer = game.blameEvents[0].by;
+    let bestCount = 0;
+    for (const [p, c] of counts.entries()) {
+      if (c > bestCount) { bestPlayer = p; bestCount = c; }
+    }
+    return { type: 'count', by: bestPlayer, count: bestCount };
+  }
+  return { type: 'none' };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    SETUP_SCHEMA_VERSION,
+    getCardComposition,
+    createDeck,
+    getAdjacentIndices,
+    getHiddenCount,
+    getTensionThreshold,
+    relocateMineForShield,
+    resolveFatalBlame
+  };
+}
+
+// ======================== BROWSER APPLICATION ========================
+if (typeof document !== 'undefined') {
+  var currentScreen = 'setup';
+
+  const ICONS = {
+    safe: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    mine: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="5" y1="5" x2="7.2" y2="7.2"/><line x1="16.8" y1="16.8" x2="19" y2="19"/><line x1="19" y1="5" x2="16.8" y2="7.2"/><line x1="7.2" y1="16.8" x2="5" y2="19"/></svg>',
+    trap: '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
+    shield: '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
+    shieldTiny: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    scanner: '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>',
+    blocked: '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>'
+  };
+
+  // ======================== STORAGE HELPERS ========================
+  function safeGet(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function safeSet(key, val) {
+    try { localStorage.setItem(key, val); } catch { /* ignore quota / private mode */ }
+  }
+  function safeRemove(key) {
+    try { localStorage.removeItem(key); } catch { /* ignore */ }
+  }
+
+  function defaultSetup() {
+    return {
+      schemaVersion: SETUP_SCHEMA_VERSION,
+      boardSize: 16,
+      mineCount: 1,
+      playerCount: 4,
+      cardsEnabled: true,
+      soundEnabled: true,
+      names: Array.from({ length: 8 }, (_, i) => '')
+    };
+  }
+
+  function loadSetup() {
+    const raw = safeGet(STORAGE_KEY);
+    if (!raw) return defaultSetup();
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return defaultSetup();
+      const base = defaultSetup();
+      base.boardSize = parsed.boardSize === 20 ? 20 : 16;
+      base.mineCount = parsed.mineCount === 2 ? 2 : 1;
+      const pc = Number(parsed.playerCount);
+      base.playerCount = Number.isInteger(pc) && pc >= 2 && pc <= 8 ? pc : 4;
+      base.cardsEnabled = parsed.cardsEnabled !== false;
+      base.soundEnabled = parsed.soundEnabled !== false;
+      if (Array.isArray(parsed.names)) {
+        for (let i = 0; i < 8; i++) {
+          const n = parsed.names[i];
+          base.names[i] = typeof n === 'string' ? n.trim().slice(0, 10) : '';
+        }
+      }
+      return base;
+    } catch {
+      return defaultSetup();
+    }
+  }
+
+  function saveSetup() {
+    setup.schemaVersion = SETUP_SCHEMA_VERSION;
+    safeSet(STORAGE_KEY, JSON.stringify(setup));
+  }
+
+  // ======================== SOUND ENGINE (WebAudio, zero keep-alive) ========================
+  let audioCtx = null;
+  let heartbeatTimer = null;
+
+  function ensureAudio() {
+    if (!setup.soundEnabled) return null;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  function playTone(ctx, { freq, endFreq, type = 'sine', duration = 0.12, gain = 0.12, delay = 0 }) {
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq && endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+    }
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gain, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
+  }
+
+  function playNoise(ctx, { duration = 0.25, gain = 0.22, filterFreq = 800, delay = 0 }) {
+    const sampleRate = ctx.sampleRate;
+    const len = Math.max(1, Math.floor(sampleRate * duration));
+    const buffer = ctx.createBuffer(1, len, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+    }
+    const noiseSource = ctx.createBufferSource();
+    noiseSource.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(filterFreq, ctx.currentTime + delay);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, ctx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + duration);
+    noiseSource.connect(filter);
+    filter.connect(g);
+    g.connect(ctx.destination);
+    noiseSource.start(ctx.currentTime + delay);
+  }
+
+  function sfx(name) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      if (name === 'tap') {
+        playTone(ctx, { freq: 185, endFreq: 95, type: 'triangle', duration: 0.055, gain: 0.1 });
+      } else if (name === 'safe') {
+        playTone(ctx, { freq: 523.25, type: 'triangle', duration: 0.14, gain: 0.09 });
+        playTone(ctx, { freq: 783.99, type: 'sine', duration: 0.18, gain: 0.06, delay: 0.04 });
+      } else if (name === 'trap') {
+        playTone(ctx, { freq: 420, endFreq: 210, type: 'sawtooth', duration: 0.2, gain: 0.08 });
+        playTone(ctx, { freq: 310, endFreq: 155, type: 'triangle', duration: 0.22, gain: 0.1, delay: 0.12 });
+      } else if (name === 'shield') {
+        playTone(ctx, { freq: 330, type: 'triangle', duration: 0.26, gain: 0.1 });
+        playTone(ctx, { freq: 495, type: 'sine', duration: 0.34, gain: 0.08, delay: 0.05 });
+      } else if (name === 'scan') {
+        playTone(ctx, { freq: 680, endFreq: 1020, type: 'sine', duration: 0.12, gain: 0.07 });
+        playTone(ctx, { freq: 920, endFreq: 1180, type: 'sine', duration: 0.11, gain: 0.05, delay: 0.13 });
+      } else if (name === 'heartbeat') {
+        playTone(ctx, { freq: 64, endFreq: 42, type: 'sine', duration: 0.14, gain: 0.22 });
+        playTone(ctx, { freq: 54, endFreq: 36, type: 'sine', duration: 0.16, gain: 0.16, delay: 0.18 });
+      } else if (name === 'boom') {
+        playNoise(ctx, { duration: 0.48, gain: 0.26, filterFreq: 950 });
+        playTone(ctx, { freq: 110, endFreq: 32, type: 'sawtooth', duration: 0.55, gain: 0.24 });
+        // Siren sweep
+        playTone(ctx, { freq: 660, endFreq: 1120, type: 'sawtooth', duration: 0.28, gain: 0.08, delay: 0.08 });
+        playTone(ctx, { freq: 1120, endFreq: 600, type: 'sawtooth', duration: 0.32, gain: 0.08, delay: 0.36 });
+        playTone(ctx, { freq: 600, endFreq: 1080, type: 'sawtooth', duration: 0.3, gain: 0.07, delay: 0.68 });
+      } else if (name === 'win') {
+        playTone(ctx, { freq: 523.25, type: 'triangle', duration: 0.18, gain: 0.09 });
+        playTone(ctx, { freq: 659.25, type: 'triangle', duration: 0.18, gain: 0.09, delay: 0.1 });
+        playTone(ctx, { freq: 783.99, type: 'triangle', duration: 0.32, gain: 0.1, delay: 0.2 });
+      }
+    } catch { /* audio errors never break gameplay */ }
+  }
+
+  function stopHeartbeat() {
+    if (heartbeatTimer !== null) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+  }
+
+  function syncHeartbeat() {
+    const shouldBeat =
+      currentScreen === 'play' &&
+      game &&
+      !game.ended &&
+      setup.soundEnabled &&
+      document.visibilityState === 'visible' &&
+      getHiddenCount(game.tiles) <= getTensionThreshold(game.mineCount) &&
+      getHiddenCount(game.tiles) > 0;
+    if (shouldBeat && heartbeatTimer === null) {
+      sfx('heartbeat');
+      heartbeatTimer = setInterval(() => {
+        if (document.visibilityState !== 'visible' || currentScreen !== 'play' || !game || game.ended || !setup.soundEnabled) {
+          stopHeartbeat();
+          return;
+        }
+        sfx('heartbeat');
+      }, 1050);
+    } else if (!shouldBeat && heartbeatTimer !== null) {
+      stopHeartbeat();
+    }
+  }
+
+  function vibrate(pattern) {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' &&
+          (!navigator.userActivation || navigator.userActivation.hasBeenActive)) {
+        navigator.vibrate(pattern);
+      }
+    } catch { /* ignore */ }
+  }
+
+  function triggerBlastFlash() {
+    const overlay = document.getElementById('flashOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('is-flashing');
+    void overlay.offsetWidth;
+    overlay.classList.add('is-flashing');
+  }
+
+  // ======================== LANGUAGE & SHELL ========================
+  const langSelect = document.getElementById('language');
+  let manualLang = safeGet(LANG_KEY);
+  let activeLang = 'en';
+
+  function resolveLanguage() {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q && Object.hasOwn(messages, q)) return q;
+    if (manualLang && Object.hasOwn(messages, manualLang)) return manualLang;
+    return detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function ui() {
+    return getGameUI(activeLang);
+  }
+
+  function shell() {
+    return messages[activeLang] || messages.en;
+  }
+
+  function fmt(str, vars = {}) {
+    return String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : ''));
+  }
+
+  function playerName(idx) {
+    const custom = setup.names[idx]?.trim();
+    return custom || fmt(ui().playerDefault, { n: idx + 1 });
+  }
+
+  function populateLanguageSelect() {
+    langSelect.replaceChildren();
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = shell().auto;
+    langSelect.append(autoOpt);
+    for (const [code, table] of Object.entries(messages)) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = table.name;
+      langSelect.append(opt);
+    }
+    langSelect.value = manualLang && Object.hasOwn(messages, manualLang) ? manualLang : 'auto';
+  }
+
+  function applyLanguage() {
+    activeLang = resolveLanguage();
+    const t = shell();
+    const g = ui();
+    document.documentElement.lang = activeLang;
+    document.documentElement.dir = activeLang === 'ar' ? 'rtl' : 'ltr';
+    document.title = g.brand;
+
+    // Update shell data-text nodes
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key]) node.textContent = t[key];
+    }
+    langSelect.options[0].textContent = t.auto;
+    langSelect.setAttribute('aria-label', t.language);
+    document.getElementById('help').setAttribute('aria-label', t.help);
+    document.getElementById('close').setAttribute('aria-label', t.close);
+    document.getElementById('moreApps')?.setAttribute('aria-label', t.moreAppsLabel || t.moreApps);
+    const fb = document.getElementById('feedback');
+    if (fb) {
+      fb.href = 'https://peterkuo.github.io/webApps/feedback/?app=table-mines&v=' + encodeURIComponent(RELEASE) + '&lang=' + encodeURIComponent(activeLang);
+      fb.setAttribute('aria-label', t.feedbackLabel || t.feedback);
+    }
+    const verEl = document.getElementById('version');
+    if (verEl) verEl.textContent = RELEASE;
+
+    // Game labels
+    document.getElementById('brandName').textContent = g.brand;
+    document.getElementById('setupBadge').textContent = g.badge;
+    document.getElementById('setupHeading').textContent = g.subtitle;
+    document.getElementById('lblBoard').textContent = g.cfgBoard;
+    document.getElementById('subBoard16').textContent = g.board16Sub;
+    document.getElementById('subBoard20').textContent = g.board20Sub;
+    document.getElementById('lblMines').textContent = g.cfgMines;
+    document.getElementById('mainMine1').textContent = g.mine1;
+    document.getElementById('subMine1').textContent = g.mine1Sub;
+    document.getElementById('mainMine2').textContent = g.mine2;
+    document.getElementById('subMine2').textContent = g.mine2Sub;
+    document.getElementById('lblPlayers').textContent = g.cfgPlayers;
+    document.getElementById('notePlayers').textContent = g.playersHint;
+    document.getElementById('lblCards').textContent = g.cfgCards;
+    document.getElementById('noteCards').textContent = g.cfgCardsSub;
+    document.getElementById('lblRenameHint').textContent = g.renameHint;
+    document.getElementById('txtStartBtn').textContent = g.startBtn;
+    document.getElementById('txtShareApp').textContent = g.shareBtn;
+    document.getElementById('btnRestartTop').setAttribute('aria-label', g.restartBtn);
+    document.getElementById('btnRestartTop').title = g.restartBtn;
+    document.getElementById('txtTurnLabel').textContent = g.turnLabel;
+    document.getElementById('lblStatSafe').textContent = g.safeStat;
+    document.getElementById('lblStatMines').textContent = g.mineStat;
+    document.getElementById('lblStatLeft').textContent = g.leftStat;
+    document.getElementById('lblResSurvived').textContent = g.statSurvived;
+    document.getElementById('lblResShields').textContent = g.statShieldUsed;
+    document.getElementById('lblResScans').textContent = g.statScansUsed;
+    document.getElementById('lblResBlame').textContent = g.statBlameTitle;
+    document.getElementById('lblRosterTitle').textContent = g.rosterTitle;
+    document.getElementById('txtPlayAgain').textContent = g.playAgain;
+    document.getElementById('txtShareResult').textContent = g.shareResult;
+    document.getElementById('txtBackSetup').textContent = g.backSetup;
+    document.getElementById('blameHeading').textContent = g.blameTitle;
+    document.getElementById('blameSub').textContent = g.blameSub;
+    document.getElementById('shieldGotHeading').textContent = g.shieldGotTitle;
+    document.getElementById('btnShieldGotOk').textContent = g.shieldGotBtn;
+    document.getElementById('btnScanClose').textContent = g.scanHideBtn;
+    document.getElementById('mineShieldHeading').textContent = g.mineShieldTitle;
+    document.getElementById('btnUseShield').textContent = g.mineShieldUse;
+    document.getElementById('btnAcceptBoom').textContent = g.mineShieldAccept;
+    document.getElementById('renameHeading').textContent = g.renameTitle;
+    document.getElementById('btnRenameCancel').textContent = g.cancel;
+    document.getElementById('btnRenameSave').textContent = g.save;
+    document.getElementById('restartHeading').textContent = g.restartTitle;
+    document.getElementById('restartSub').textContent = g.restartSub;
+    document.getElementById('btnRestartCancel').textContent = g.cancel;
+    document.getElementById('btnRestartConfirm').textContent = g.restartConfirm;
+    document.getElementById('errorBoundaryMsg').textContent = g.errorFallback;
+    document.getElementById('btnErrorReload').textContent = g.reload;
+    document.getElementById('btnErrorReset').textContent = g.resetPrefs;
+
+    // Guide (R034 segmented + bold)
+    const guideBox = document.getElementById('guideContent');
+    guideBox.replaceChildren();
+    for (const html of g.guide) {
+      const p = document.createElement('p');
+      p.innerHTML = html;
+      guideBox.append(p);
+    }
+    document.getElementById('shortcutsHint').textContent = g.shortcutsHint;
+
+    renderSoundButton();
+    renderSetup();
+    if (game && currentScreen === 'play') renderPlay();
+    if (game && currentScreen === 'result') renderResult();
+  }
+
+  // ======================== TOAST ========================
+  let toastTimer = null;
+  function showToast(text) {
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.classList.add('is-open');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('is-open');
+      toastTimer = null;
+    }, TOAST_MS);
+  }
+
+  async function shareOrCopy(text, copiedMsg) {
+    const shareUrl = location.protocol === 'file:' ? 'https://peterkuo.github.io/table-mines/' : location.href.split('#')[0];
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: ui().brand, text, url: shareUrl });
+        return;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+    const payload = `${text} ${shareUrl}`.trim();
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(payload);
+        showToast(copiedMsg);
+        return;
+      }
+    } catch { /* fallback below */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = payload;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      showToast(ok ? copiedMsg : ui().copyFailed);
+    } catch {
+      showToast(ui().copyFailed);
+    }
+  }
+
+  // ======================== STATE ========================
+  let setup = loadSetup();
+  let game = null;
+  let editingPlayerIdx = null;
+  let inputLocked = false;
+
+  function showScreen(name) {
+    currentScreen = name;
+    for (const id of ['setup', 'play', 'result']) {
+      const sec = document.getElementById('screen-' + id);
+      sec.hidden = id !== name;
+      sec.classList.toggle('active', id === name);
+    }
+    document.getElementById('btnRestartTop').hidden = name !== 'play';
+    syncHeartbeat();
+  }
+
+  function renderSoundButton() {
+    const btn = document.getElementById('btnSound');
+    const on = setup.soundEnabled;
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', on ? ui().soundOn : ui().soundOff);
+    btn.title = on ? ui().soundOn : ui().soundOff;
+    document.getElementById('iconSoundOn').hidden = !on;
+    document.getElementById('iconSoundOff').hidden = on;
+  }
+
+  function renderSetup() {
+    const b16 = document.getElementById('btnBoard16');
+    const b20 = document.getElementById('btnBoard20');
+    b16.classList.toggle('active', setup.boardSize === 16);
+    b16.setAttribute('aria-pressed', String(setup.boardSize === 16));
+    b20.classList.toggle('active', setup.boardSize === 20);
+    b20.setAttribute('aria-pressed', String(setup.boardSize === 20));
+
+    const m1 = document.getElementById('btnMine1');
+    const m2 = document.getElementById('btnMine2');
+    m1.classList.toggle('active', setup.mineCount === 1);
+    m1.setAttribute('aria-pressed', String(setup.mineCount === 1));
+    m2.classList.toggle('active', setup.mineCount === 2);
+    m2.setAttribute('aria-pressed', String(setup.mineCount === 2));
+
+    document.getElementById('valPlayers').textContent = String(setup.playerCount);
+    document.getElementById('btnPMinus').disabled = setup.playerCount <= 2;
+    document.getElementById('btnPPlus').disabled = setup.playerCount >= 8;
+
+    document.getElementById('btnToggleCards').setAttribute('aria-checked', String(setup.cardsEnabled));
+
+    const chips = document.getElementById('setupPlayerChips');
+    chips.replaceChildren();
+    for (let i = 0; i < setup.playerCount; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'player-chip';
+      btn.textContent = playerName(i);
+      btn.addEventListener('click', () => openRenameModal(i));
+      chips.append(btn);
+    }
+  }
+
+  function openRenameModal(idx) {
+    editingPlayerIdx = idx;
+    const input = document.getElementById('renameInput');
+    input.value = playerName(idx);
+    document.getElementById('renameModal').hidden = false;
+    setTimeout(() => { input.focus(); input.select(); }, 20);
+  }
+
+  function closeRenameModal() {
+    editingPlayerIdx = null;
+    document.getElementById('renameModal').hidden = true;
+  }
+
+  // ======================== GAME FLOW ========================
+  function startNewGame() {
+    stopHeartbeat();
+    closeAllModals();
+    ensureAudio();
+    const tiles = createDeck(setup.boardSize, setup.mineCount, setup.cardsEnabled);
+    const players = Array.from({ length: setup.playerCount }, (_, i) => ({
+      index: i,
+      shields: 0,
+      pendingBlame: 0,
+      lastBlameBy: null,
+      lastBlameSource: null,
+      safeFlipped: 0,
+      minesBlocked: 0,
+      detonated: false
+    }));
+    game = {
+      boardSize: setup.boardSize,
+      mineCount: setup.mineCount,
+      cardsEnabled: setup.cardsEnabled,
+      tiles,
+      players,
+      currentPlayer: 0,
+      flipsRemaining: 1,
+      activeBlameBy: null,
+      activeBlameSource: null,
+      phase: 'play', // play | blame | shieldGot | scanPick | scanReveal | shieldDecision
+      scanTargets: [],
+      pendingMineIdx: null,
+      pendingShieldGain: false,
+      clearedSafe: 0,
+      shieldsUsed: 0,
+      scansUsed: 0,
+      blameEvents: [],
+      fatalBlame: null,
+      detonatedTile: null,
+      detonatedBy: null,
+      outcome: null, // boom | safe
+      ended: false
+    };
+    inputLocked = false;
+    sfx('tap');
+    showScreen('play');
+    renderPlay();
+  }
+
+  function closeAllModals() {
+    for (const id of ['blameModal', 'shieldGotModal', 'scanModal', 'mineShieldModal', 'renameModal', 'restartModal']) {
+      document.getElementById(id).hidden = true;
+    }
+  }
+
+  function renderPlay() {
+    if (!game) return;
+    const g = ui();
+    const hidden = getHiddenCount(game.tiles);
+    const isTension = !game.ended && hidden <= getTensionThreshold(game.mineCount) && hidden > 0;
+    const activeMines = game.tiles.filter(t => !t.revealed && t.kind === 'mine').length;
+    const totalNonMine = game.boardSize - activeMines - game.tiles.filter(t => t.blocked).length;
+
+    const p = game.players[game.currentPlayer];
+    document.getElementById('hudPlayer').textContent = playerName(p.index);
+
+    const turnTag = document.getElementById('hudTurnTag');
+    if (game.flipsRemaining > 1 || game.activeBlameSource === 'shield') {
+      turnTag.hidden = false;
+      turnTag.textContent = game.flipsRemaining > 1
+        ? fmt(g.forcedLabel, { n: game.flipsRemaining })
+        : g.chainLabel;
+    } else {
+      turnTag.hidden = true;
+    }
+
+    document.getElementById('valSafe').textContent = `${game.clearedSafe}/${totalNonMine}`;
+    document.getElementById('valMines').textContent = String(activeMines);
+    document.getElementById('valLeft').textContent = String(hidden);
+
+    document.getElementById('hudBar').classList.toggle('is-tension', isTension);
+    document.getElementById('boardFrame').classList.toggle('is-tension', isTension);
+
+    const strip = document.getElementById('statusStrip');
+    const statusText = document.getElementById('statusText');
+    strip.classList.remove('is-tension', 'is-scan');
+    if (game.phase === 'scanPick') {
+      strip.classList.add('is-scan');
+      statusText.textContent = game.scanFallback ? g.scanFallbackHint : g.scanModeHint;
+    } else if (isTension) {
+      strip.classList.add('is-tension');
+      statusText.textContent = g.tensionHint;
+    } else {
+      statusText.textContent = '';
+    }
+
+    const grid = document.getElementById('boardGrid');
+    grid.replaceChildren();
+    const scanSet = new Set(game.phase === 'scanPick' ? game.scanTargets : []);
+    for (const tile of game.tiles) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tile';
+      btn.dataset.index = String(tile.index);
+
+      if (tile.revealed) {
+        btn.classList.add('is-revealed');
+        btn.disabled = true;
+        if (tile.blocked) {
+          btn.classList.add('state-blocked');
+          btn.innerHTML = `<span class="tile-icon">${ICONS.blocked}</span><span class="tile-tag">${escapeHtml(g.legendBlocked)}</span>`;
+          btn.setAttribute('aria-label', `${tile.index + 1} ${g.legendBlocked}`);
+        } else if (tile.kind === 'mine') {
+          btn.classList.add('state-mine');
+          btn.innerHTML = `<span class="tile-icon">${ICONS.mine}</span><span class="tile-tag">${escapeHtml(g.legendMine)}</span>`;
+          btn.setAttribute('aria-label', `${tile.index + 1} ${g.legendMine}`);
+        } else if (tile.kind === 'trap') {
+          btn.classList.add('state-trap');
+          btn.innerHTML = `<span class="tile-icon">${ICONS.trap}</span><span class="tile-tag">${escapeHtml(g.legendBlame)}</span>`;
+          btn.setAttribute('aria-label', `${tile.index + 1} ${g.legendBlame}`);
+        } else if (tile.kind === 'shield') {
+          btn.classList.add('state-shield');
+          btn.innerHTML = `<span class="tile-icon">${ICONS.shield}</span><span class="tile-tag">${escapeHtml(g.legendShield)}</span>`;
+          btn.setAttribute('aria-label', `${tile.index + 1} ${g.legendShield}`);
+        } else if (tile.kind === 'scanner') {
+          btn.classList.add('state-scanner');
+          btn.innerHTML = `<span class="tile-icon">${ICONS.scanner}</span><span class="tile-tag">${escapeHtml(g.legendScan)}</span>`;
+          btn.setAttribute('aria-label', `${tile.index + 1} ${g.legendScan}`);
+        } else {
+          btn.classList.add('state-safe');
+          btn.innerHTML = `<span class="tile-icon">${ICONS.safe}</span>`;
+          btn.setAttribute('aria-label', `${tile.index + 1} ${g.legendSafe}`);
+        }
+      } else {
+        const num = String(tile.index + 1).padStart(2, '0');
+        btn.innerHTML = `<span class="tile-num">${num}</span>`;
+        if (game.phase === 'scanPick') {
+          if (scanSet.has(tile.index)) {
+            btn.classList.add('is-scan-target');
+          } else {
+            btn.classList.add('is-scan-dim');
+            btn.disabled = true;
+          }
+        }
+        btn.setAttribute('aria-label', `#${tile.index + 1}`);
+        btn.addEventListener('click', () => onTileClick(tile.index));
+      }
+      grid.append(btn);
+    }
+
+    const row = document.getElementById('playPlayers');
+    row.replaceChildren();
+    for (const pl of game.players) {
+      const pill = document.createElement('div');
+      pill.className = 'play-pill' + (pl.index === game.currentPlayer ? ' is-active' : '');
+      const name = document.createElement('span');
+      name.textContent = playerName(pl.index);
+      pill.append(name);
+      if (pl.shields > 0) {
+        const sh = document.createElement('span');
+        sh.className = 'pill-shields';
+        sh.innerHTML = ICONS.shieldTiny + `<span>${pl.shields}</span>`;
+        sh.setAttribute('aria-label', `${g.shieldBadge} ${pl.shields}`);
+        pill.append(sh);
+      }
+      if (pl.pendingBlame > 0) {
+        const bl = document.createElement('span');
+        bl.className = 'pill-blame';
+        bl.textContent = fmt(g.blameBadge, { n: pl.pendingBlame + 1 });
+        pill.append(bl);
+      }
+      row.append(pill);
+    }
+
+    syncHeartbeat();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function onTileClick(idx) {
+    if (!game || game.ended || inputLocked) return;
+    const tile = game.tiles[idx];
+    if (!tile || tile.revealed) return;
+
+    if (game.phase === 'scanPick') {
+      if (!game.scanTargets.includes(idx)) return;
+      inputLocked = true;
+      sfx('scan');
+      game.scansUsed++;
+      game.phase = 'scanReveal';
+      const isMine = tile.kind === 'mine';
+      const heading = document.getElementById('scanHeading');
+      const icon = document.getElementById('scanResultIcon');
+      heading.textContent = isMine ? ui().scanResultMine : ui().scanResultSafe;
+      heading.classList.toggle('is-mine', isMine);
+      heading.classList.toggle('is-safe', !isMine);
+      icon.className = 'modal-svg ' + (isMine ? 'modal-svg-danger' : 'modal-svg-safe');
+      icon.innerHTML = isMine ? ICONS.mine : ICONS.safe;
+      document.getElementById('scanSub').textContent = fmt(ui().scanResultNote, { player: playerName(game.currentPlayer) });
+      document.getElementById('scanModal').hidden = false;
+      setTimeout(() => { inputLocked = false; }, 120);
+      return;
+    }
+
+    if (game.phase !== 'play') return;
+    inputLocked = true;
+    const actor = game.players[game.currentPlayer];
+
+    if (tile.kind === 'mine') {
+      if (actor.shields > 0) {
+        sfx('trap');
+        vibrate([90, 50, 90]);
+        game.pendingMineIdx = idx;
+        game.phase = 'shieldDecision';
+        const otherHidden = game.tiles.some((t, i) => i !== idx && !t.revealed && t.kind !== 'mine');
+        document.getElementById('mineShieldSub').textContent = fmt(
+          otherHidden ? ui().mineShieldSub : ui().mineShieldDefusedOnly,
+          { player: playerName(actor.index), count: actor.shields }
+        );
+        document.getElementById('mineShieldModal').hidden = false;
+        setTimeout(() => { inputLocked = false; }, 120);
+        return;
+      }
+      detonateMine(idx, actor);
+      return;
+    }
+
+    tile.revealed = true;
+    tile.revealedBy = actor.index;
+    actor.safeFlipped++;
+    game.clearedSafe++;
+
+    if (tile.kind === 'safe') {
+      sfx('safe');
+      vibrate(25);
+      completeOneFlip();
+    } else if (tile.kind === 'trap') {
+      sfx('trap');
+      vibrate([40, 30, 40]);
+      game.phase = 'blame';
+      renderPlay();
+      openBlameModal();
+      setTimeout(() => { inputLocked = false; }, 120);
+    } else if (tile.kind === 'shield') {
+      sfx('shield');
+      vibrate(45);
+      if (actor.shields < MAX_SHIELDS) {
+        actor.shields++;
+        document.getElementById('shieldGotSub').textContent = ui().shieldGotSub;
+      } else {
+        document.getElementById('shieldGotSub').textContent = ui().shieldGotFull;
+      }
+      game.phase = 'shieldGot';
+      renderPlay();
+      document.getElementById('shieldGotModal').hidden = false;
+      setTimeout(() => { inputLocked = false; }, 120);
+    } else if (tile.kind === 'scanner') {
+      sfx('scan');
+      vibrate(35);
+      const adj = getAdjacentIndices(idx, game.boardSize, 4).filter(i => !game.tiles[i].revealed);
+      if (adj.length) {
+        game.scanTargets = adj;
+        game.scanFallback = false;
+      } else {
+        const anyHidden = game.tiles.filter(t => !t.revealed).map(t => t.index);
+        if (!anyHidden.length) {
+          completeOneFlip();
+          return;
+        }
+        game.scanTargets = anyHidden;
+        game.scanFallback = true;
+      }
+      game.phase = 'scanPick';
+      renderPlay();
+      setTimeout(() => { inputLocked = false; }, 120);
+    }
+  }
+
+  function openBlameModal() {
+    const box = document.getElementById('blameTargets');
+    box.replaceChildren();
+    for (const pl of game.players) {
+      if (pl.index === game.currentPlayer) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'target-btn';
+      btn.textContent = ui().blameConfirmPrefix + playerName(pl.index);
+      btn.addEventListener('click', () => assignBlame(pl.index));
+      box.append(btn);
+    }
+    document.getElementById('blameModal').hidden = false;
+  }
+
+  function assignBlame(targetIdx) {
+    if (!game || game.phase !== 'blame') return;
+    const target = game.players[targetIdx];
+    target.pendingBlame = Math.min(3, target.pendingBlame + 1);
+    target.lastBlameBy = game.currentPlayer;
+    target.lastBlameSource = 'blame';
+    game.blameEvents.push({ by: game.currentPlayer, target: targetIdx, source: 'blame' });
+    document.getElementById('blameModal').hidden = true;
+    game.phase = 'play';
+    sfx('tap');
+    completeOneFlip();
+  }
+
+  function useShieldToPass() {
+    if (!game || game.phase !== 'shieldDecision') return;
+    const actor = game.players[game.currentPlayer];
+    const idx = game.pendingMineIdx;
+    document.getElementById('mineShieldModal').hidden = true;
+    actor.shields = Math.max(0, actor.shields - 1);
+    actor.minesBlocked++;
+    game.shieldsUsed++;
+    const res = relocateMineForShield(game.tiles, idx);
+    game.tiles[idx].revealedBy = actor.index;
+    game.pendingMineIdx = null;
+    game.phase = 'play';
+    sfx('shield');
+    vibrate([60, 40, 60]);
+
+    if (!res.relocated) {
+      const remainingMines = game.tiles.filter(t => !t.revealed && t.kind === 'mine').length;
+      if (remainingMines === 0) {
+        finishGame('safe');
+        return;
+      }
+    }
+    const nextIdx = (game.currentPlayer + 1) % game.players.length;
+    const nextPl = game.players[nextIdx];
+    nextPl.pendingBlame = Math.min(3, nextPl.pendingBlame + 1);
+    nextPl.lastBlameBy = actor.index;
+    nextPl.lastBlameSource = 'shield';
+    game.blameEvents.push({ by: actor.index, target: nextIdx, source: 'shield' });
+    showToast(fmt(ui().mineRelocatedToast, { next: playerName(nextIdx) }));
+    game.flipsRemaining = 1;
+    advanceTurnTo(nextIdx);
+  }
+
+  function detonateMine(idx, actor) {
+    stopHeartbeat();
+    game.tiles[idx].revealed = true;
+    game.tiles[idx].revealedBy = actor.index;
+    actor.detonated = true;
+    game.detonatedTile = idx;
+    game.detonatedBy = actor.index;
+    if (game.activeBlameBy !== null && game.activeBlameBy !== actor.index) {
+      game.fatalBlame = {
+        type: game.activeBlameSource === 'shield' ? 'shieldPass' : 'forced',
+        by: game.activeBlameBy,
+        victim: actor.index
+      };
+    }
+    sfx('boom');
+    vibrate([180, 70, 260, 80, 420]);
+    triggerBlastFlash();
+    finishGame('boom');
+  }
+
+  function checkAllSafeCleared() {
+    return game.tiles.every(t => t.revealed || t.kind === 'mine');
+  }
+
+  function completeOneFlip() {
+    if (checkAllSafeCleared()) {
+      sfx('win');
+      finishGame('safe');
+      return;
+    }
+    game.flipsRemaining = Math.max(0, game.flipsRemaining - 1);
+    if (game.flipsRemaining > 0) {
+      inputLocked = false;
+      renderPlay();
+      return;
+    }
+    advanceTurnTo((game.currentPlayer + 1) % game.players.length);
+  }
+
+  function advanceTurnTo(nextIdx) {
+    game.currentPlayer = nextIdx;
+    const pl = game.players[nextIdx];
+    if (pl.pendingBlame > 0) {
+      game.flipsRemaining = 1 + pl.pendingBlame;
+      game.activeBlameBy = pl.lastBlameBy;
+      game.activeBlameSource = pl.lastBlameSource;
+      pl.pendingBlame = 0;
+      pl.lastBlameBy = null;
+      pl.lastBlameSource = null;
+    } else {
+      game.flipsRemaining = 1;
+      game.activeBlameBy = null;
+      game.activeBlameSource = null;
+    }
+    inputLocked = false;
+    renderPlay();
+  }
+
+  function finishGame(outcome) {
+    stopHeartbeat();
+    closeAllModals();
+    game.ended = true;
+    game.outcome = outcome;
+    inputLocked = false;
+    showScreen('result');
+    renderResult();
+  }
+
+  function formatBlameSummary(info) {
+    const g = ui();
+    if (!info || info.type === 'none') return g.statBlameNone;
+    if (info.type === 'forced') return fmt(g.statBlameForced, { by: playerName(info.by), victim: playerName(info.victim) });
+    if (info.type === 'shieldPass') return fmt(g.statBlameShieldPass, { by: playerName(info.by), victim: playerName(info.victim) });
+    return fmt(g.statBlameCount, { by: playerName(info.by), count: info.count });
+  }
+
+  function renderResult() {
+    if (!game) return;
+    const g = ui();
+    const banner = document.getElementById('resultBanner');
+    banner.classList.toggle('is-boom', game.outcome === 'boom');
+    banner.classList.toggle('is-safe', game.outcome === 'safe');
+    document.getElementById('resultIcon').innerHTML = game.outcome === 'boom' ? ICONS.mine : ICONS.safe;
+
+    if (game.outcome === 'boom') {
+      document.getElementById('resultTitle').textContent = fmt(g.resultBoomTitle, { player: playerName(game.detonatedBy) });
+      document.getElementById('resultSub').textContent = fmt(g.resultBoomSub, { tile: game.detonatedTile + 1 });
+    } else {
+      document.getElementById('resultTitle').textContent = g.resultSafeTitle;
+      document.getElementById('resultSub').textContent = g.resultSafeSub;
+    }
+
+    const totalNonMine = game.boardSize - game.tiles.filter(t => t.kind === 'mine').length - game.tiles.filter(t => t.blocked).length;
+    document.getElementById('valResSurvived').textContent = `${game.clearedSafe}/${totalNonMine}`;
+    document.getElementById('valResShields').textContent = String(game.shieldsUsed);
+    document.getElementById('valResScans').textContent = String(game.scansUsed);
+    document.getElementById('valResBlame').textContent = formatBlameSummary(resolveFatalBlame(game));
+
+    // Mini revealed board
+    const grid = document.getElementById('resultBoardGrid');
+    grid.replaceChildren();
+    for (const tile of game.tiles) {
+      const cell = document.createElement('div');
+      cell.className = 'tile is-revealed';
+      if (tile.blocked) {
+        cell.classList.add('state-blocked');
+        cell.innerHTML = `<span class="tile-icon">${ICONS.blocked}</span>`;
+      } else if (tile.kind === 'mine') {
+        cell.classList.add('state-mine');
+        cell.innerHTML = `<span class="tile-icon">${ICONS.mine}</span>`;
+      } else if (tile.kind === 'trap') {
+        cell.classList.add('state-trap');
+        cell.innerHTML = `<span class="tile-icon">${ICONS.trap}</span>`;
+      } else if (tile.kind === 'shield') {
+        cell.classList.add('state-shield');
+        cell.innerHTML = `<span class="tile-icon">${ICONS.shield}</span>`;
+      } else if (tile.kind === 'scanner') {
+        cell.classList.add('state-scanner');
+        cell.innerHTML = `<span class="tile-icon">${ICONS.scanner}</span>`;
+      } else {
+        cell.classList.add('state-safe');
+        cell.innerHTML = `<span class="tile-icon">${ICONS.safe}</span>`;
+      }
+      grid.append(cell);
+    }
+
+    const legend = document.getElementById('boardLegend');
+    const items = [
+      ['#5e9e82', g.legendSafe],
+      ['#d94a38', g.legendMine]
+    ];
+    if (game.cardsEnabled) {
+      items.push(['#c8a15a', g.legendBlame], ['#ddba77', g.legendShield], ['#8cb8c6', g.legendScan]);
+    }
+    if (game.shieldsUsed > 0) items.push(['#c8a15a', g.legendBlocked]);
+    legend.replaceChildren();
+    for (const [color, label] of items) {
+      const el = document.createElement('span');
+      el.className = 'legend-item';
+      const dot = document.createElement('span');
+      dot.className = 'legend-dot';
+      dot.style.background = color;
+      el.append(dot, document.createTextNode(label));
+      legend.append(el);
+    }
+
+    // Player ledger
+    const ledger = document.getElementById('resultLedger');
+    ledger.replaceChildren();
+    const sorted = game.players.slice().sort((a, b) => Number(a.detonated) - Number(b.detonated) || b.safeFlipped - a.safeFlipped || a.index - b.index);
+    for (const pl of sorted) {
+      const li = document.createElement('li');
+      li.className = 'ledger-row' + (pl.detonated ? ' is-boom' : '');
+      const left = document.createElement('strong');
+      left.textContent = playerName(pl.index);
+      const right = document.createElement('span');
+      right.className = 'ledger-meta';
+      const parts = [fmt(g.safeCountShort, { n: pl.safeFlipped })];
+      if (pl.minesBlocked > 0) parts.push(fmt(g.statusBlocked, { n: pl.minesBlocked }));
+      parts.push(pl.detonated ? g.statusDetonated : g.statusSurvived);
+      right.textContent = parts.join(' · ');
+      li.append(left, right);
+      ledger.append(li);
+    }
+  }
+
+  // ======================== EVENT WIRING ========================
+  document.getElementById('btnBoard16').addEventListener('click', () => {
+    setup.boardSize = 16; saveSetup(); sfx('tap'); renderSetup();
+  });
+  document.getElementById('btnBoard20').addEventListener('click', () => {
+    setup.boardSize = 20; saveSetup(); sfx('tap'); renderSetup();
+  });
+  document.getElementById('btnMine1').addEventListener('click', () => {
+    setup.mineCount = 1; saveSetup(); sfx('tap'); renderSetup();
+  });
+  document.getElementById('btnMine2').addEventListener('click', () => {
+    setup.mineCount = 2; saveSetup(); sfx('tap'); renderSetup();
+  });
+  document.getElementById('btnPMinus').addEventListener('click', () => {
+    if (setup.playerCount > 2) { setup.playerCount--; saveSetup(); sfx('tap'); renderSetup(); }
+  });
+  document.getElementById('btnPPlus').addEventListener('click', () => {
+    if (setup.playerCount < 8) { setup.playerCount++; saveSetup(); sfx('tap'); renderSetup(); }
+  });
+  document.getElementById('btnToggleCards').addEventListener('click', () => {
+    setup.cardsEnabled = !setup.cardsEnabled; saveSetup(); sfx('tap'); renderSetup();
+  });
+  document.getElementById('btnSound').addEventListener('click', () => {
+    setup.soundEnabled = !setup.soundEnabled;
+    saveSetup();
+    renderSoundButton();
+    if (setup.soundEnabled) sfx('tap');
+    syncHeartbeat();
+  });
+  document.getElementById('btnStartGame').addEventListener('click', startNewGame);
+  document.getElementById('btnShareApp').addEventListener('click', () => shareOrCopy(ui().shareText, ui().copiedLink));
+  document.getElementById('btnPlayAgain').addEventListener('click', startNewGame);
+  document.getElementById('btnBackSetup').addEventListener('click', () => { sfx('tap'); showScreen('setup'); });
+  document.getElementById('btnShareResult').addEventListener('click', () => {
+    if (!game) return;
+    const totalNonMine = game.boardSize - game.tiles.filter(t => t.kind === 'mine').length - game.tiles.filter(t => t.blocked).length;
+    const outcome = game.outcome === 'boom'
+      ? fmt(ui().resultBoomTitle, { player: playerName(game.detonatedBy) })
+      : ui().resultSafeTitle;
+    const line = fmt(ui().resultShareLine, {
+      outcome,
+      cleared: game.clearedSafe,
+      total: totalNonMine,
+      mvp: formatBlameSummary(resolveFatalBlame(game))
+    });
+    shareOrCopy(line, ui().copiedResult);
+  });
+
+  // Modals
+  document.getElementById('btnShieldGotOk').addEventListener('click', () => {
+    if (!game || game.phase !== 'shieldGot') return;
+    document.getElementById('shieldGotModal').hidden = true;
+    game.phase = 'play';
+    sfx('tap');
+    completeOneFlip();
+  });
+  document.getElementById('btnScanClose').addEventListener('click', () => {
+    if (!game || game.phase !== 'scanReveal') return;
+    document.getElementById('scanModal').hidden = true;
+    game.scanTargets = [];
+    game.phase = 'play';
+    sfx('tap');
+    completeOneFlip();
+  });
+  document.getElementById('btnUseShield').addEventListener('click', useShieldToPass);
+  document.getElementById('btnAcceptBoom').addEventListener('click', () => {
+    if (!game || game.phase !== 'shieldDecision') return;
+    const idx = game.pendingMineIdx;
+    document.getElementById('mineShieldModal').hidden = true;
+    game.pendingMineIdx = null;
+    detonateMine(idx, game.players[game.currentPlayer]);
+  });
+
+  // Rename
+  document.getElementById('btnRenameCancel').addEventListener('click', closeRenameModal);
+  document.getElementById('btnRenameSave').addEventListener('click', () => {
+    if (editingPlayerIdx !== null) {
+      setup.names[editingPlayerIdx] = document.getElementById('renameInput').value.trim().slice(0, 10);
+      saveSetup();
+      renderSetup();
+    }
+    closeRenameModal();
+  });
+  document.getElementById('renameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btnRenameSave').click();
+  });
+
+  // Restart confirm
+  document.getElementById('btnRestartTop').addEventListener('click', () => {
+    document.getElementById('restartModal').hidden = false;
+  });
+  document.getElementById('btnRestartCancel').addEventListener('click', () => {
+    document.getElementById('restartModal').hidden = true;
+  });
+  document.getElementById('btnRestartConfirm').addEventListener('click', () => {
+    document.getElementById('restartModal').hidden = true;
+    stopHeartbeat();
+    game = null;
+    showScreen('setup');
+  });
+
+  // Help dialog
+  const helpDialog = document.getElementById('helpDialog');
+  document.getElementById('help').addEventListener('click', () => helpDialog.showModal());
+
+  // Language select
+  langSelect.addEventListener('change', () => {
+    const val = langSelect.value;
+    if (val === 'auto') {
+      manualLang = null;
+      safeRemove(LANG_KEY);
+    } else {
+      manualLang = val;
+      safeSet(LANG_KEY, val);
+    }
+    applyLanguage();
+  });
+
+  // Keyboard shortcuts (?, Esc)
+  document.addEventListener('keydown', e => {
+    const tag = document.activeElement?.tagName;
+    if (e.key === '?' && tag !== 'INPUT' && tag !== 'TEXTAREA' && !helpDialog.open) {
+      e.preventDefault();
+      helpDialog.showModal();
+    } else if (e.key === 'Escape') {
+      if (!document.getElementById('renameModal').hidden) closeRenameModal();
+      else if (!document.getElementById('restartModal').hidden) document.getElementById('restartModal').hidden = true;
+      else if (helpDialog.open) helpDialog.close();
+    }
+  });
+
+  document.addEventListener('visibilitychange', syncHeartbeat);
+
+  // Global error boundary
+  function showErrorBoundary() {
+    const eb = document.getElementById('errorBoundary');
+    if (eb) eb.hidden = false;
+  }
+  window.addEventListener('error', showErrorBoundary);
+  window.addEventListener('unhandledrejection', showErrorBoundary);
+  document.getElementById('btnErrorReload').addEventListener('click', () => {
+    stopHeartbeat();
+    closeAllModals();
+    game = null;
+    setup = loadSetup();
+    applyLanguage();
+    showScreen('setup');
+    document.getElementById('errorBoundary').hidden = true;
+  });
+  document.getElementById('btnErrorReset').addEventListener('click', () => {
+    safeRemove(STORAGE_KEY);
+    safeRemove(LANG_KEY);
+    manualLang = null;
+    stopHeartbeat();
+    closeAllModals();
+    game = null;
+    setup = defaultSetup();
+    populateLanguageSelect();
+    applyLanguage();
+    showScreen('setup');
+    document.getElementById('errorBoundary').hidden = true;
+  });
+  document.getElementById('btnErrorClose').addEventListener('click', () => {
+    document.getElementById('errorBoundary').hidden = true;
+  });
+
+  // Boot
+  populateLanguageSelect();
+  applyLanguage();
+  showScreen('setup');
+}
+</script>
+</body>
+</html>
