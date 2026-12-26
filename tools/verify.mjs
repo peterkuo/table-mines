@@ -41,12 +41,13 @@ test('18 languages shell complete and primary language fallback', () => {
 
 test('one portable file with same version, R042 credit, feedback link and full license', () => {
   const html = read('offline.html');
+  const ver = read('version.js').trim().match(/^const RELEASE = '(v\d+)';$/)[1];
   assert.equal(html, offlineHTML(), 'Rebuild with node tools/offline.mjs');
   assert.ok(html.includes(read('LICENSE').trimEnd()));
   assert.match(read('version.js').trim(), /^const RELEASE = 'v(?:\d{3}|[1-9]\d{3,})';$/);
   assert.ok(html.includes(read('version.js').trim()));
   assert.match(html, /<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer"/);
-  assert.match(html, /<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=table-mines&amp;v=v001&amp;lang=en"/);
+  assert.ok(html.includes(`<a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=table-mines&amp;v=${ver}&amp;lang=en"`));
   assert.doesNotMatch(stripAllowedLinks(html), /(?<!\.)\b(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline\.html" download="table-mines\.html"/);
@@ -54,8 +55,9 @@ test('one portable file with same version, R042 credit, feedback link and full l
 
 test('R042 plain-text Beta header credit, no duplicate IDs, no hardcoded root paths', () => {
   const html = read('index.html');
+  const ver = read('version.js').trim().match(/^const RELEASE = '(v\d+)';$/)[1];
   const header = html.match(/<header\b[\s\S]*?<\/header>/)[0];
-  assert.match(header, /<small id="version">v001<\/small><span class="beta-tag"> · Beta<\/span><span class="author-by"> by TaiOne<\/span>/);
+  assert.ok(header.includes(`<small id="version">${ver}</small><span class="beta-tag"> · Beta</span><span class="author-by"> by TaiOne</span>`));
   assert.doesNotMatch(header, /<a\b/);
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(ids.length, new Set(ids).size, 'Duplicate id found');
@@ -228,13 +230,26 @@ test('pure game core invariants: deck composition, adjacency, shield relocation,
   assert.equal(deck[mineIdx].revealed, true);
   assert.equal(deck.filter(t => !t.revealed && t.kind === 'mine').length, 1);
 
+  // Shield relocation prefers plain safe tiles so strategy cards are preserved
+  const strategyDeck = [
+    { index: 0, kind: 'mine', revealed: false, revealedBy: null, blocked: false },
+    { index: 1, kind: 'scanner', revealed: false, revealedBy: null, blocked: false },
+    { index: 2, kind: 'safe', revealed: false, revealedBy: null, blocked: false }
+  ];
+  const sRes = core.relocateMineForShield(strategyDeck, 0, () => 0);
+  assert.equal(sRes.relocated, true);
+  assert.equal(sRes.newMineIndex, 2);
+  assert.equal(strategyDeck[1].kind, 'scanner');
+
   // When no hidden non-mine tile remains, shield safely defuses without deadlock
+  // and getTotalNonMine does not double-subtract kind==='mine' && blocked===true
   const lastDeck = core.createDeck(16, 1, false, () => 0.1);
   const lastMine = lastDeck.findIndex(t => t.kind === 'mine');
   lastDeck.forEach((t, i) => { if (i !== lastMine) t.revealed = true; });
   const defused = core.relocateMineForShield(lastDeck, lastMine);
   assert.equal(defused.relocated, false);
   assert.equal(lastDeck.filter(t => !t.revealed && t.kind === 'mine').length, 0);
+  assert.equal(core.getTotalNonMine(lastDeck), 15);
 
   // Blame resolution priority: fatalBlame > count > none
   assert.equal(core.resolveFatalBlame({ fatalBlame: null, blameEvents: [] }).type, 'none');

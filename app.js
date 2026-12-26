@@ -82,6 +82,14 @@ function getTensionThreshold(mineCount) {
   return mineCount === 2 ? 4 : 3;
 }
 
+function getTotalNonMine(tiles) {
+  let excluded = 0;
+  for (const t of tiles) {
+    if (t.kind === 'mine' || t.blocked) excluded++;
+  }
+  return tiles.length - excluded;
+}
+
 function relocateMineForShield(tiles, mineIndex, rng = Math.random) {
   const hiddenOthers = [];
   for (let i = 0; i < tiles.length; i++) {
@@ -96,7 +104,10 @@ function relocateMineForShield(tiles, mineIndex, rng = Math.random) {
   if (!safeTargets.length) {
     return { relocated: false, newMineIndex: null };
   }
-  const targetIdx = safeTargets[Math.floor(rng() * safeTargets.length)];
+  // Prefer plain safe tiles so unrevealed strategy cards are not silently overwritten.
+  const pureSafe = safeTargets.filter(i => tiles[i].kind === 'safe');
+  const pool = pureSafe.length ? pureSafe : safeTargets;
+  const targetIdx = pool[Math.floor(rng() * pool.length)];
   const swappedKind = tiles[targetIdx].kind;
   tiles[targetIdx].kind = 'mine';
   tiles[mineIndex].kind = swappedKind;
@@ -128,6 +139,7 @@ if (typeof module !== 'undefined') {
     getAdjacentIndices,
     getHiddenCount,
     getTensionThreshold,
+    getTotalNonMine,
     relocateMineForShield,
     resolveFatalBlame
   };
@@ -424,11 +436,18 @@ if (typeof document !== 'undefined') {
     document.getElementById('subMine2').textContent = g.mine2Sub;
     document.getElementById('lblPlayers').textContent = g.cfgPlayers;
     document.getElementById('notePlayers').textContent = g.playersHint;
+    document.getElementById('txtEditNames').textContent = g.editNamesBtn;
     document.getElementById('lblCards').textContent = g.cfgCards;
     document.getElementById('noteCards').textContent = g.cfgCardsSub;
     document.getElementById('lblRenameHint').textContent = g.renameHint;
     document.getElementById('txtStartBtn').textContent = g.startBtn;
     document.getElementById('txtShareApp').textContent = g.shareBtn;
+    const quickLangBtn = document.getElementById('btnQuickLang');
+    if (quickLangBtn) {
+      quickLangBtn.textContent = activeLang === 'zh-TW' ? 'EN' : '繁中';
+      quickLangBtn.setAttribute('aria-label', t.language);
+      quickLangBtn.title = t.language;
+    }
     document.getElementById('btnRestartTop').setAttribute('aria-label', g.restartBtn);
     document.getElementById('btnRestartTop').title = g.restartBtn;
     document.getElementById('txtTurnLabel').textContent = g.turnLabel;
@@ -447,6 +466,7 @@ if (typeof document !== 'undefined') {
     document.getElementById('blameSub').textContent = g.blameSub;
     document.getElementById('shieldGotHeading').textContent = g.shieldGotTitle;
     document.getElementById('btnShieldGotOk').textContent = g.shieldGotBtn;
+    document.getElementById('btnScanHold').textContent = g.scanHoldBtn;
     document.getElementById('btnScanClose').textContent = g.scanHideBtn;
     document.getElementById('mineShieldHeading').textContent = g.mineShieldTitle;
     document.getElementById('btnUseShield').textContent = g.mineShieldUse;
@@ -478,15 +498,21 @@ if (typeof document !== 'undefined') {
     if (game && currentScreen === 'result') renderResult();
   }
 
-  // ======================== TOAST ========================
+  // ======================== TOAST (R098 Top Layer) ========================
   let toastTimer = null;
   function showToast(text) {
     const el = document.getElementById('toast');
     el.textContent = text;
+    try {
+      if (typeof el.showPopover === 'function' && !el.matches(':popover-open')) el.showPopover();
+    } catch { /* fallback to class */ }
     el.classList.add('is-open');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.classList.remove('is-open');
+      try {
+        if (typeof el.hidePopover === 'function' && el.matches(':popover-open')) el.hidePopover();
+      } catch { /* ignore */ }
       toastTimer = null;
     }, TOAST_MS);
   }
@@ -530,6 +556,35 @@ if (typeof document !== 'undefined') {
   let game = null;
   let editingPlayerIdx = null;
   let inputLocked = false;
+  let detonateTimer = null;
+  let lastFocusedEl = null;
+
+  function clearDetonateTimer() {
+    if (detonateTimer !== null) {
+      clearTimeout(detonateTimer);
+      detonateTimer = null;
+    }
+  }
+
+  function openModal(modalId, focusSelector) {
+    lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const modal = document.getElementById(modalId);
+    if (!modal) return;
+    modal.hidden = false;
+    setTimeout(() => {
+      const target = focusSelector ? modal.querySelector(focusSelector) : modal.querySelector('button, input');
+      if (target && typeof target.focus === 'function') target.focus();
+    }, 20);
+  }
+
+  function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) modal.hidden = true;
+    if (lastFocusedEl && lastFocusedEl.isConnected && typeof lastFocusedEl.focus === 'function') {
+      try { lastFocusedEl.focus(); } catch { /* ignore */ }
+    }
+    lastFocusedEl = null;
+  }
 
   function showScreen(name) {
     currentScreen = name;
@@ -589,17 +644,18 @@ if (typeof document !== 'undefined') {
     editingPlayerIdx = idx;
     const input = document.getElementById('renameInput');
     input.value = playerName(idx);
-    document.getElementById('renameModal').hidden = false;
-    setTimeout(() => { input.focus(); input.select(); }, 20);
+    openModal('renameModal', '#renameInput');
+    setTimeout(() => { input.select(); }, 25);
   }
 
   function closeRenameModal() {
     editingPlayerIdx = null;
-    document.getElementById('renameModal').hidden = true;
+    closeModal('renameModal');
   }
 
   // ======================== GAME FLOW ========================
   function startNewGame() {
+    clearDetonateTimer();
     stopHeartbeat();
     closeAllModals();
     ensureAudio();
@@ -626,6 +682,7 @@ if (typeof document !== 'undefined') {
       activeBlameSource: null,
       phase: 'play', // play | blame | shieldGot | scanPick | scanReveal | shieldDecision
       scanTargets: [],
+      scanPeekMine: false,
       pendingMineIdx: null,
       pendingShieldGain: false,
       clearedSafe: 0,
@@ -656,7 +713,7 @@ if (typeof document !== 'undefined') {
     const hidden = getHiddenCount(game.tiles);
     const isTension = !game.ended && hidden <= getTensionThreshold(game.mineCount) && hidden > 0;
     const activeMines = game.tiles.filter(t => !t.revealed && t.kind === 'mine').length;
-    const totalNonMine = game.boardSize - activeMines - game.tiles.filter(t => t.blocked).length;
+    const totalNonMine = getTotalNonMine(game.tiles);
 
     const p = game.players[game.currentPlayer];
     document.getElementById('hudPlayer').textContent = playerName(p.index);
@@ -709,6 +766,7 @@ if (typeof document !== 'undefined') {
           btn.setAttribute('aria-label', `${tile.index + 1} ${g.legendBlocked}`);
         } else if (tile.kind === 'mine') {
           btn.classList.add('state-mine');
+          if (game.detonatedTile === tile.index) btn.classList.add('is-detonated');
           btn.innerHTML = `<span class="tile-icon">${ICONS.mine}</span><span class="tile-tag">${escapeHtml(g.legendMine)}</span>`;
           btn.setAttribute('aria-label', `${tile.index + 1} ${g.legendMine}`);
         } else if (tile.kind === 'trap') {
@@ -748,8 +806,10 @@ if (typeof document !== 'undefined') {
     const row = document.getElementById('playPlayers');
     row.replaceChildren();
     for (const pl of game.players) {
-      const pill = document.createElement('div');
+      const pill = document.createElement('button');
+      pill.type = 'button';
       pill.className = 'play-pill' + (pl.index === game.currentPlayer ? ' is-active' : '');
+      pill.title = g.renameTitle;
       const name = document.createElement('span');
       name.textContent = playerName(pl.index);
       pill.append(name);
@@ -766,6 +826,9 @@ if (typeof document !== 'undefined') {
         bl.textContent = fmt(g.blameBadge, { n: pl.pendingBlame + 1 });
         pill.append(bl);
       }
+      pill.addEventListener('click', () => {
+        if (game && !game.ended && game.phase === 'play') openRenameModal(pl.index);
+      });
       row.append(pill);
     }
 
@@ -774,6 +837,31 @@ if (typeof document !== 'undefined') {
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function setScanPeek(peeking) {
+    if (!game) return;
+    const card = document.getElementById('scanModalCard');
+    const heading = document.getElementById('scanHeading');
+    const icon = document.getElementById('scanResultIcon');
+    const sub = document.getElementById('scanSub');
+    const g = ui();
+    card.dataset.peeking = peeking ? 'true' : 'false';
+    if (peeking) {
+      const isMine = Boolean(game.scanPeekMine);
+      heading.textContent = isMine ? g.scanResultMine : g.scanResultSafe;
+      heading.classList.toggle('is-mine', isMine);
+      heading.classList.toggle('is-safe', !isMine);
+      icon.className = 'modal-svg ' + (isMine ? 'modal-svg-danger' : 'modal-svg-safe');
+      icon.innerHTML = isMine ? ICONS.mine : ICONS.safe;
+      sub.textContent = fmt(g.scanResultNote, { player: playerName(game.currentPlayer) });
+    } else {
+      heading.textContent = g.scanReadyTitle;
+      heading.classList.remove('is-mine', 'is-safe');
+      icon.className = 'modal-svg modal-svg-brass';
+      icon.innerHTML = ICONS.scanner;
+      sub.textContent = fmt(g.scanHoldHint, { player: playerName(game.currentPlayer) });
+    }
   }
 
   function onTileClick(idx) {
@@ -787,16 +875,9 @@ if (typeof document !== 'undefined') {
       sfx('scan');
       game.scansUsed++;
       game.phase = 'scanReveal';
-      const isMine = tile.kind === 'mine';
-      const heading = document.getElementById('scanHeading');
-      const icon = document.getElementById('scanResultIcon');
-      heading.textContent = isMine ? ui().scanResultMine : ui().scanResultSafe;
-      heading.classList.toggle('is-mine', isMine);
-      heading.classList.toggle('is-safe', !isMine);
-      icon.className = 'modal-svg ' + (isMine ? 'modal-svg-danger' : 'modal-svg-safe');
-      icon.innerHTML = isMine ? ICONS.mine : ICONS.safe;
-      document.getElementById('scanSub').textContent = fmt(ui().scanResultNote, { player: playerName(game.currentPlayer) });
-      document.getElementById('scanModal').hidden = false;
+      game.scanPeekMine = tile.kind === 'mine';
+      setScanPeek(false);
+      openModal('scanModal', '#btnScanHold');
       setTimeout(() => { inputLocked = false; }, 120);
       return;
     }
@@ -816,7 +897,7 @@ if (typeof document !== 'undefined') {
           otherHidden ? ui().mineShieldSub : ui().mineShieldDefusedOnly,
           { player: playerName(actor.index), count: actor.shields }
         );
-        document.getElementById('mineShieldModal').hidden = false;
+        openModal('mineShieldModal', '#btnUseShield');
         setTimeout(() => { inputLocked = false; }, 120);
         return;
       }
@@ -836,10 +917,21 @@ if (typeof document !== 'undefined') {
     } else if (tile.kind === 'trap') {
       sfx('trap');
       vibrate([40, 30, 40]);
-      game.phase = 'blame';
-      renderPlay();
-      openBlameModal();
-      setTimeout(() => { inputLocked = false; }, 120);
+      if (game.players.length === 2) {
+        const targetIdx = 1 - game.currentPlayer;
+        const target = game.players[targetIdx];
+        target.pendingBlame = Math.min(3, target.pendingBlame + 1);
+        target.lastBlameBy = game.currentPlayer;
+        target.lastBlameSource = 'blame';
+        game.blameEvents.push({ by: game.currentPlayer, target: targetIdx, source: 'blame' });
+        showToast(fmt(ui().blameAutoToast, { target: playerName(targetIdx), count: target.pendingBlame + 1 }));
+        completeOneFlip();
+      } else {
+        game.phase = 'blame';
+        renderPlay();
+        openBlameModal();
+        setTimeout(() => { inputLocked = false; }, 120);
+      }
     } else if (tile.kind === 'shield') {
       sfx('shield');
       vibrate(45);
@@ -851,7 +943,7 @@ if (typeof document !== 'undefined') {
       }
       game.phase = 'shieldGot';
       renderPlay();
-      document.getElementById('shieldGotModal').hidden = false;
+      openModal('shieldGotModal', '#btnShieldGotOk');
       setTimeout(() => { inputLocked = false; }, 120);
     } else if (tile.kind === 'scanner') {
       sfx('scan');
@@ -887,7 +979,7 @@ if (typeof document !== 'undefined') {
       btn.addEventListener('click', () => assignBlame(pl.index));
       box.append(btn);
     }
-    document.getElementById('blameModal').hidden = false;
+    openModal('blameModal', '.target-btn');
   }
 
   function assignBlame(targetIdx) {
@@ -897,7 +989,7 @@ if (typeof document !== 'undefined') {
     target.lastBlameBy = game.currentPlayer;
     target.lastBlameSource = 'blame';
     game.blameEvents.push({ by: game.currentPlayer, target: targetIdx, source: 'blame' });
-    document.getElementById('blameModal').hidden = true;
+    closeModal('blameModal');
     game.phase = 'play';
     sfx('tap');
     completeOneFlip();
@@ -907,7 +999,7 @@ if (typeof document !== 'undefined') {
     if (!game || game.phase !== 'shieldDecision') return;
     const actor = game.players[game.currentPlayer];
     const idx = game.pendingMineIdx;
-    document.getElementById('mineShieldModal').hidden = true;
+    closeModal('mineShieldModal');
     actor.shields = Math.max(0, actor.shields - 1);
     actor.minesBlocked++;
     game.shieldsUsed++;
@@ -918,26 +1010,36 @@ if (typeof document !== 'undefined') {
     sfx('shield');
     vibrate([60, 40, 60]);
 
+    const nextIdx = (game.currentPlayer + 1) % game.players.length;
+    const nextPl = game.players[nextIdx];
     if (!res.relocated) {
       const remainingMines = game.tiles.filter(t => !t.revealed && t.kind === 'mine').length;
       if (remainingMines === 0) {
         finishGame('safe');
         return;
       }
+      const hiddenLeft = getHiddenCount(game.tiles);
+      if (hiddenLeft <= 1) {
+        showToast(fmt(ui().mineDefusedLastToast, { left: hiddenLeft, next: playerName(nextIdx) }));
+        game.flipsRemaining = 1;
+        advanceTurnTo(nextIdx);
+        return;
+      }
     }
-    const nextIdx = (game.currentPlayer + 1) % game.players.length;
-    const nextPl = game.players[nextIdx];
     nextPl.pendingBlame = Math.min(3, nextPl.pendingBlame + 1);
     nextPl.lastBlameBy = actor.index;
     nextPl.lastBlameSource = 'shield';
     game.blameEvents.push({ by: actor.index, target: nextIdx, source: 'shield' });
-    showToast(fmt(ui().mineRelocatedToast, { next: playerName(nextIdx) }));
+    showToast(fmt(ui().mineRelocatedToast, { next: playerName(nextIdx), count: 1 + nextPl.pendingBlame }));
     game.flipsRemaining = 1;
     advanceTurnTo(nextIdx);
   }
 
   function detonateMine(idx, actor) {
+    clearDetonateTimer();
     stopHeartbeat();
+    inputLocked = true;
+    game.ended = true;
     game.tiles[idx].revealed = true;
     game.tiles[idx].revealedBy = actor.index;
     actor.detonated = true;
@@ -950,10 +1052,17 @@ if (typeof document !== 'undefined') {
         victim: actor.index
       };
     }
+    renderPlay();
     sfx('boom');
     vibrate([180, 70, 260, 80, 420]);
     triggerBlastFlash();
-    finishGame('boom');
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const pauseMs = reduced ? 350 : 950;
+    detonateTimer = setTimeout(() => {
+      detonateTimer = null;
+      if (!game) return;
+      finishGame('boom');
+    }, pauseMs);
   }
 
   function checkAllSafeCleared() {
@@ -1028,7 +1137,7 @@ if (typeof document !== 'undefined') {
       document.getElementById('resultSub').textContent = g.resultSafeSub;
     }
 
-    const totalNonMine = game.boardSize - game.tiles.filter(t => t.kind === 'mine').length - game.tiles.filter(t => t.blocked).length;
+    const totalNonMine = getTotalNonMine(game.tiles);
     document.getElementById('valResSurvived').textContent = `${game.clearedSafe}/${totalNonMine}`;
     document.getElementById('valResShields').textContent = String(game.shieldsUsed);
     document.getElementById('valResScans').textContent = String(game.scansUsed);
@@ -1131,13 +1240,29 @@ if (typeof document !== 'undefined') {
     if (setup.soundEnabled) sfx('tap');
     syncHeartbeat();
   });
+  document.getElementById('btnToggleNames').addEventListener('click', () => {
+    const wrap = document.getElementById('setupRosterWrap');
+    const btn = document.getElementById('btnToggleNames');
+    const nextOpen = wrap.hidden;
+    wrap.hidden = !nextOpen;
+    btn.setAttribute('aria-expanded', String(nextOpen));
+    sfx('tap');
+  });
+  document.getElementById('btnQuickLang').addEventListener('click', () => {
+    const next = activeLang === 'zh-TW' ? 'en' : 'zh-TW';
+    manualLang = next;
+    safeSet(LANG_KEY, next);
+    langSelect.value = next;
+    sfx('tap');
+    applyLanguage();
+  });
   document.getElementById('btnStartGame').addEventListener('click', startNewGame);
   document.getElementById('btnShareApp').addEventListener('click', () => shareOrCopy(ui().shareText, ui().copiedLink));
   document.getElementById('btnPlayAgain').addEventListener('click', startNewGame);
-  document.getElementById('btnBackSetup').addEventListener('click', () => { sfx('tap'); showScreen('setup'); });
+  document.getElementById('btnBackSetup').addEventListener('click', () => { clearDetonateTimer(); sfx('tap'); showScreen('setup'); });
   document.getElementById('btnShareResult').addEventListener('click', () => {
     if (!game) return;
-    const totalNonMine = game.boardSize - game.tiles.filter(t => t.kind === 'mine').length - game.tiles.filter(t => t.blocked).length;
+    const totalNonMine = getTotalNonMine(game.tiles);
     const outcome = game.outcome === 'boom'
       ? fmt(ui().resultBoomTitle, { player: playerName(game.detonatedBy) })
       : ui().resultSafeTitle;
@@ -1147,20 +1272,50 @@ if (typeof document !== 'undefined') {
       total: totalNonMine,
       mvp: formatBlameSummary(resolveFatalBlame(game))
     });
-    shareOrCopy(line, ui().copiedResult);
+    const rows = [];
+    for (let r = 0; r < game.tiles.length; r += 4) {
+      rows.push(game.tiles.slice(r, r + 4).map(t => {
+        if (t.blocked) return '🛡️';
+        if (t.kind === 'mine') return t.index === game.detonatedTile ? '💥' : '💣';
+        if (!t.revealed) return '⬛';
+        if (t.kind === 'safe') return '🟩';
+        return '🟨';
+      }).join(''));
+    }
+    shareOrCopy(`${line}\n${rows.join('\n')}`, ui().copiedResult);
   });
 
   // Modals
   document.getElementById('btnShieldGotOk').addEventListener('click', () => {
     if (!game || game.phase !== 'shieldGot') return;
-    document.getElementById('shieldGotModal').hidden = true;
+    closeModal('shieldGotModal');
     game.phase = 'play';
     sfx('tap');
     completeOneFlip();
   });
+  const scanHoldBtn = document.getElementById('btnScanHold');
+  const startPeek = e => {
+    if (!game || game.phase !== 'scanReveal') return;
+    if (e.type === 'keydown' && e.key !== ' ' && e.key !== 'Enter') return;
+    if (e.type === 'keydown') e.preventDefault();
+    setScanPeek(true);
+  };
+  const stopPeek = () => {
+    if (!game || game.phase !== 'scanReveal') return;
+    setScanPeek(false);
+  };
+  scanHoldBtn.addEventListener('pointerdown', startPeek);
+  scanHoldBtn.addEventListener('pointerup', stopPeek);
+  scanHoldBtn.addEventListener('pointerleave', stopPeek);
+  scanHoldBtn.addEventListener('pointercancel', stopPeek);
+  scanHoldBtn.addEventListener('keydown', startPeek);
+  scanHoldBtn.addEventListener('keyup', stopPeek);
+  scanHoldBtn.addEventListener('blur', stopPeek);
+
   document.getElementById('btnScanClose').addEventListener('click', () => {
     if (!game || game.phase !== 'scanReveal') return;
-    document.getElementById('scanModal').hidden = true;
+    setScanPeek(false);
+    closeModal('scanModal');
     game.scanTargets = [];
     game.phase = 'play';
     sfx('tap');
@@ -1170,7 +1325,7 @@ if (typeof document !== 'undefined') {
   document.getElementById('btnAcceptBoom').addEventListener('click', () => {
     if (!game || game.phase !== 'shieldDecision') return;
     const idx = game.pendingMineIdx;
-    document.getElementById('mineShieldModal').hidden = true;
+    closeModal('mineShieldModal');
     game.pendingMineIdx = null;
     detonateMine(idx, game.players[game.currentPlayer]);
   });
@@ -1182,6 +1337,8 @@ if (typeof document !== 'undefined') {
       setup.names[editingPlayerIdx] = document.getElementById('renameInput').value.trim().slice(0, 10);
       saveSetup();
       renderSetup();
+      if (game && currentScreen === 'play') renderPlay();
+      if (game && currentScreen === 'result') renderResult();
     }
     closeRenameModal();
   });
@@ -1191,13 +1348,14 @@ if (typeof document !== 'undefined') {
 
   // Restart confirm
   document.getElementById('btnRestartTop').addEventListener('click', () => {
-    document.getElementById('restartModal').hidden = false;
+    openModal('restartModal', '#btnRestartCancel');
   });
   document.getElementById('btnRestartCancel').addEventListener('click', () => {
-    document.getElementById('restartModal').hidden = true;
+    closeModal('restartModal');
   });
   document.getElementById('btnRestartConfirm').addEventListener('click', () => {
-    document.getElementById('restartModal').hidden = true;
+    clearDetonateTimer();
+    closeModal('restartModal');
     stopHeartbeat();
     game = null;
     showScreen('setup');
@@ -1243,6 +1401,7 @@ if (typeof document !== 'undefined') {
   window.addEventListener('error', showErrorBoundary);
   window.addEventListener('unhandledrejection', showErrorBoundary);
   document.getElementById('btnErrorReload').addEventListener('click', () => {
+    clearDetonateTimer();
     stopHeartbeat();
     closeAllModals();
     game = null;
@@ -1252,6 +1411,7 @@ if (typeof document !== 'undefined') {
     document.getElementById('errorBoundary').hidden = true;
   });
   document.getElementById('btnErrorReset').addEventListener('click', () => {
+    clearDetonateTimer();
     safeRemove(STORAGE_KEY);
     safeRemove(LANG_KEY);
     manualLang = null;

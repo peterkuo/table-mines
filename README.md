@@ -1,4 +1,4 @@
-# Table Mines (v001 · Beta)
+# Table Mines (v002 · Beta)
 
 Live app: **https://peterkuo.github.io/table-mines/**
 

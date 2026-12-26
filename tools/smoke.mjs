@@ -214,27 +214,30 @@ async function runCdpSmoke() {
     await cdp.navigate(url);
     const dSetup = await cdp.evalJs(`(() => {
       const s = document.getElementById('btnStartGame').getBoundingClientRect();
-      const sh = document.getElementById('btnShareApp').getBoundingClientRect();
-      const langSel = document.getElementById('language').getBoundingClientRect();
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
         startVisible: s.top >= 0 && s.bottom <= window.innerHeight + 2,
-        shareVisible: sh.top >= 0 && sh.bottom <= window.innerHeight + 2,
-        langWide: langSel.width >= 112,
+        rosterCollapsed: document.getElementById('setupRosterWrap').hidden,
         errorHidden: document.getElementById('errorBoundary').hidden,
         hasBeta: document.querySelector('header')?.textContent.includes('Beta')
       };
     })()`);
     check(!dSetup.overflow, '[desktop] horizontal overflow');
     check(dSetup.startVisible, '[desktop] btnStartGame outside fold');
-    check(dSetup.shareVisible, '[desktop] btnShareApp outside fold');
-    check(dSetup.langWide, '[desktop] #language narrower than 112px');
+    check(dSetup.rosterCollapsed, '[desktop] setupRosterWrap should start collapsed');
     check(dSetup.errorHidden, '[desktop] errorBoundary visible');
     check(dSetup.hasBeta, '[desktop] header missing Beta');
 
-    // Help dialog open/close
+    // Help dialog open/close + language select & share button inside Help
     await cdp.evalJs(`document.getElementById('help').click(); document.getElementById('helpDialog').open`);
     check(await cdp.evalJs(`document.getElementById('helpDialog').open`), '[desktop] help dialog failed to open');
+    const helpCheck = await cdp.evalJs(`(() => {
+      const langSel = document.getElementById('language').getBoundingClientRect();
+      const shareBtn = document.getElementById('btnShareApp').getBoundingClientRect();
+      return { langWide: langSel.width >= 112, shareVisible: shareBtn.width > 40 && shareBtn.height >= 44 };
+    })()`);
+    check(helpCheck.langWide, '[desktop] #language narrower than 112px inside help dialog');
+    check(helpCheck.shareVisible, '[desktop] #btnShareApp not visible inside help dialog');
     await cdp.evalJs(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); !document.getElementById('helpDialog').open`);
     check(await cdp.evalJs(`!document.getElementById('helpDialog').open`), '[desktop] Esc did not close help');
 
@@ -249,7 +252,7 @@ async function runCdpSmoke() {
     check((await cdp.evalJs(`document.querySelectorAll('#boardGrid .tile').length`)) === 20, '[desktop] expected 20 tiles');
     check(await cdp.evalJs(`document.documentElement.scrollWidth <= window.innerWidth + 1`), '[desktop] play overflow');
     const reachedResult = await cdp.evalJs(`(async () => {
-      for (let i = 0; i < 45; i++) {
+      for (let i = 0; i < 60; i++) {
         if (!document.getElementById('screen-result').hidden) return true;
         if (!document.getElementById('blameModal').hidden) {
           document.querySelector('#blameTargets .target-btn')?.click();
@@ -262,11 +265,11 @@ async function runCdpSmoke() {
         } else {
           const scanTarget = document.querySelector('#boardGrid .tile.is-scan-target');
           const tile = scanTarget || document.querySelector('#boardGrid .tile:not(:disabled)');
-          if (!tile) break;
-          tile.click();
+          if (tile) tile.click();
         }
-        await new Promise(r => setTimeout(r, 150));
+        await new Promise(r => setTimeout(r, 180));
       }
+      await new Promise(r => setTimeout(r, 1100));
       return !document.getElementById('screen-result').hidden;
     })()`);
     check(reachedResult, '[desktop] gameplay loop did not reach result screen');

@@ -187,18 +187,49 @@ summary:focus-visible {
   font-weight: 600;
 }
 
+.lang-quick-btn {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+}
+
+.lang-quick-btn:hover {
+  color: var(--accent-hi);
+}
+
 #language {
   min-width: max(7.4rem, 112px);
-  max-width: 140px;
+  max-width: 180px;
   min-height: var(--tap-min);
   padding: 0 8px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--surface-inset);
   color: var(--ink);
   font-size: 0.85rem;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.help-quick-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.help-quick-bar #language {
+  flex: 1 1 130px;
+  max-width: none;
+}
+
+.help-share-btn {
+  min-height: var(--tap-min);
+  padding: 0 14px;
+  font-size: 0.86rem;
+  flex: 1 1 120px;
 }
 
 /* ==================== SCREENS ==================== */
@@ -419,11 +450,45 @@ main {
   transform: translateX(-24px);
 }
 
+.players-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.roster-toggle-btn {
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-inset);
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+
+.roster-toggle-btn:hover,
+.roster-toggle-btn[aria-expanded="true"] {
+  border-color: var(--accent);
+  color: var(--accent-hi);
+  background: var(--accent-soft);
+}
+
 /* Setup player chips */
 .setup-roster-preview {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
 }
 
 .roster-hint {
@@ -822,6 +887,20 @@ main {
   color: #ff9c90;
 }
 
+.tile.is-detonated {
+  background: linear-gradient(165deg, #5c1e16 0%, #3a110c 100%);
+  border-color: #ff9c90;
+  box-shadow: 0 0 0 2px rgba(217, 74, 56, 0.75), 0 0 22px rgba(217, 74, 56, 0.65);
+  animation: tileDetonate 460ms ease-out;
+}
+
+@keyframes tileDetonate {
+  0% { transform: scale(1.08); }
+  25% { transform: scale(0.95) rotate(-2deg); }
+  50% { transform: scale(1.05) rotate(2deg); }
+  100% { transform: scale(1) translateY(2px); }
+}
+
 .tile-icon {
   display: inline-flex;
   align-items: center;
@@ -885,7 +964,7 @@ main {
 }
 
 .play-pill {
-  min-height: 36px;
+  min-height: 40px;
   padding: 4px 10px;
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -896,6 +975,13 @@ main {
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.play-pill:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
 }
 
 .play-pill.is-active {
@@ -1128,6 +1214,17 @@ main {
 
 .scan-verdict.is-mine {
   color: #f08a7c;
+}
+
+.scan-hold-btn {
+  min-height: 54px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#scanModalCard[data-peeking="true"] {
+  border-color: var(--accent);
 }
 
 .modal-sub {
@@ -1392,8 +1489,9 @@ dialog details pre {
 /* ==================== TOAST & ERROR BOUNDARY ==================== */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 20px) 50%;
+  margin: 0;
+  border: 0;
   transform: translate(-50%, 10px);
   padding: 9px 16px;
   border-radius: 999px;
@@ -1404,10 +1502,14 @@ dialog details pre {
   opacity: 0;
   pointer-events: none;
   z-index: 160;
+  max-width: min(92vw, 440px);
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
-.toast.is-open {
+.toast.is-open,
+.toast:popover-open {
   opacity: 1;
   transform: translate(-50%, 0);
 }
@@ -1472,10 +1574,6 @@ dialog details pre {
   }
   .tile-num {
     font-size: 1.04rem;
-  }
-  .setup-actions {
-    display: grid;
-    grid-template-columns: 1.6fr 1fr;
   }
   .result-actions {
     display: grid;
