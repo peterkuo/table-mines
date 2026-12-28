@@ -68,8 +68,6 @@ async function checkRemoteUrl(baseUrl) {
 function findBrowser() {
   const candidates = process.platform === 'win32'
     ? [
-        'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-        'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
         'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
         'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
       ]
@@ -190,7 +188,7 @@ async function createCdpSession(exe) {
 async function runCdpSmoke() {
   const exe = findBrowser();
   if (!exe) {
-    console.error('FAIL smoke: neither playwright nor Edge/Chrome found.');
+    console.error('FAIL smoke: neither playwright nor Chrome found.');
     process.exit(1);
   }
   const server = await startServer();
